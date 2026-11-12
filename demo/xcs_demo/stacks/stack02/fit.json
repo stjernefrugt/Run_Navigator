@@ -1,0 +1,5 @@
+{
+ "model": "1 exponential",
+ "tau_ps": 1.74,
+ "t0_ps": -0.025
+}

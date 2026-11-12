@@ -1,0 +1,9 @@
+{
+  "stack": "stack04",
+  "name": "water 10C power titration",
+  "comments": "check linear regime",
+  "analysis": "SVD amplitude vs lxe; linear fit below 2 uJ",
+  "runs": "run022, run023, run024, run035, run036, run037",
+  "n_runs": 6,
+  "folder": "xcs_demo"
+}

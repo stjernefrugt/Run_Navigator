@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+# editors / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# manifests written while testing on real data (the demo manifest is committed)
+*.tmp
+# large or real data: keep out of the repository
+demo/big/
+*.h5
+*.xtc2

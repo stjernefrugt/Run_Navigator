@@ -1,0 +1,9 @@
+{
+  "stack": "stack03",
+  "name": "water 20C delay scan",
+  "comments": "all good shots; jet stable",
+  "analysis": "rebin in 50 fs steps from -0.5 to 2 ps; SVD; fit 1 exponential",
+  "runs": "run057, run058, run059, run060, run061, run062, run063, run064, run065, run066, run086, run087, run088, run089, run090, run091, run092",
+  "n_runs": 17,
+  "folder": "xcs_demo"
+}

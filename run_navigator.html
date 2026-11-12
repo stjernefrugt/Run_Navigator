@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Run Navigator</title>
+<style>
+:root{--w:220px;--bg:#f4f5f7;--panel:#fff;--line:#d9dce1;--txt:#1d232b;--mut:#6a7380;--acc:#2f6fde;--head:#eef0f3}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--txt);background:var(--bg);height:100vh;display:flex;flex-direction:column;overflow-y:auto}
+header{display:flex;gap:8px;align-items:center;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .sep{width:1px;height:20px;background:var(--line)}
+header label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+header label,input[type=range]{user-select:none;-webkit-user-select:none}
+#status{color:var(--mut);margin-left:auto}
+#hiddenInfo{color:#a15c00}
+button{font:inherit;padding:4px 10px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--txt)}
+button:hover:not(:disabled){border-color:var(--acc)}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+input[type=number]{width:48px}
+input.q{width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:5px;font:inherit}
+main{flex:1;display:flex;min-height:120px}
+html.embedded,html.embedded body{overflow:hidden}
+html.embedded main{min-height:0}
+aside{width:250px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:auto;scrollbar-color:#b4bac3 #eef0f3}
+aside::-webkit-scrollbar{width:12px}
+#asideGrip{flex:none;width:6px;margin-left:-6px;cursor:col-resize;position:relative;z-index:3;background:transparent}
+#asideGrip:hover,#asideGrip.drag{background:rgba(47,111,222,.35)}
+aside[hidden] + #asideGrip{display:none}
+body.resizing{cursor:col-resize;user-select:none}
+aside::-webkit-scrollbar-track{background:#eef0f3}
+aside::-webkit-scrollbar-thumb{background:#b4bac3;border-radius:6px;border:2px solid #eef0f3}
+aside::-webkit-scrollbar-thumb:hover{background:#8d949e}
+/* Figures get 30% and Runs 70% of the sidebar height; each list always keeps room for at least 3 rows.
+   If that doesn't fit (high zoom / small window), the whole sidebar scrolls instead. */
+aside section{display:flex;flex-direction:column;padding:8px;border-bottom:1px solid var(--line)}
+aside section[data-kind=fig]{flex:3 1 0}
+aside section[data-kind=run]{flex:7 1 0}
+aside h3{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between}
+aside h3 .count{color:var(--mut);font-weight:400}
+.btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.btns button{padding:1px 6px;font-size:12px;min-width:22px}
+.btns button[data-act=only]{font-weight:700}
+.enterHint{color:#2b7a3d;font-size:11px;margin-top:3px}
+.enterHint[hidden]{display:none}
+.btns .bsep{width:1px;background:var(--line);margin:0 2px}
+.list{overflow:auto;flex:1 1 0;min-height:calc(3 * 1.5em + 8px);margin-top:6px;border-top:1px solid var(--line);padding-top:4px}
+.list label{display:flex;gap:6px;padding:1px 2px;cursor:pointer;white-space:nowrap;user-select:none}
+.list label:hover{background:#eef3fc}
+.list label.off span.nm{color:var(--mut);text-decoration:line-through}
+.list .nm{flex:none}
+.list .hit{color:var(--mut);font-size:11px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hint{color:var(--mut);font-size:11px;margin-top:4px}
+#gridWrap{flex:1;overflow:auto;position:relative}
+.tabview{flex:1;overflow:auto;padding:14px 18px 40px}
+.tabview[hidden],#gridWrap[hidden],aside[hidden]{display:none}
+.tabview h2{margin:4px 0 10px;font-size:17px}
+.tabview .note{color:var(--mut);margin:0 0 12px}
+/* stacks view */
+.sv-stack{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:0 0 18px;overflow:hidden}
+.sv-head{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--line)}
+.sv-head .sw{width:14px;height:14px;border-radius:4px;flex:none;margin-top:3px}
+.sv-head h3{margin:0;font-size:15px}
+.sv-head .sub{color:var(--mut);font-size:12px;margin-top:2px}
+.sv-head .txt{font-size:12.5px;margin-top:4px;max-width:900px}
+.sv-head .txt b{color:var(--mut);font-weight:600}
+.sv-body{overflow:auto}
+.sv-body table{border-collapse:separate;border-spacing:0}
+.sv-body th,.sv-body td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px;vertical-align:top;background:#fff}
+.sv-body thead th{background:var(--head);text-align:left;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:var(--w)}
+.sv-body th.rh{background:var(--head);text-align:left;min-width:150px;max-width:260px;font-weight:600}
+.sv-body th.rh .meta{font-weight:400}
+.sv-body td img{display:block;width:var(--w);height:auto;cursor:zoom-in}
+/* Stacks tab: every figure has the height of a Runs-grid cell (size slider), width follows the image */
+#stackView .fr-strip img,#stackView .sv-body td img{width:auto;max-width:none;height:calc(var(--w) * .75)}
+#stackView .fr-strip figure{display:flex;flex-direction:column}
+#stackView .fr-strip figcaption{width:0;min-width:100%;max-width:none}
+#stackView .sv-body thead th{max-width:none}
+.sv-head{cursor:pointer}
+.sv-head:hover h3{text-decoration:underline}
+.sv-stack.target{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.sv-stack.folded .sv-head{border-bottom:none;padding:6px 14px}
+.sv-stack.folded{margin-bottom:6px}
+.sv-head .fold{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap;align-self:center}
+.fr-head.clk{cursor:pointer}
+.fr-head.clk:hover{background:#f0f4fb}
+.fr-head.clk:hover b{text-decoration:underline}
+.fr-head .go{margin-left:auto;color:var(--acc);font-size:12px;opacity:.75}
+.sf-bar{display:flex;align-items:center;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+.sf-bar h2{margin:0}
+.sf-bar .sub{color:var(--mut);font-size:12.5px}
+.sf-bar .chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:10px;font-size:12.5px;font-weight:600}
+.sf-wrap{display:flex;gap:14px;align-items:flex-start}
+.sf-info{flex:none;width:260px;position:sticky;top:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:calc(100vh - 160px);overflow:auto}
+.sf-info h4{margin:10px 0 3px;font-size:12px;color:var(--mut);font-weight:600;overflow-wrap:anywhere}
+.sf-info h4:first-child{margin-top:0}
+.sf-info .meta{font-size:12px}
+.sf-figs{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start}
+.sf-figs figure{margin:0;display:flex;flex-direction:column}
+.sf-figs img{display:block;height:calc(var(--w) * .75);width:auto;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.sf-figs figcaption{width:0;min-width:100%;font-size:11.5px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-info{flex:1;min-width:0}
+.sv-pen{flex:none;align-self:flex-start;padding:2px 9px;font-size:15px;line-height:20px;background:rgba(255,255,255,.7)}
+.sv-pen:hover{background:#fff}
+.sv-edit{display:grid;gap:6px;margin-top:8px;max-width:760px;cursor:default}
+.sv-edit label{display:grid;gap:2px;font-size:12px;color:var(--mut);font-weight:600}
+.sv-edit input,.sv-edit textarea{font:inherit;font-size:13px;color:var(--txt);font-weight:400;padding:4px 6px;border:1px solid var(--line);border-radius:5px;resize:vertical;width:100%;box-sizing:border-box}
+.sv-edit .hint{color:var(--mut);font-size:11.5px;margin-left:6px}
+.sv-more{padding:5px 14px;font-size:12px;color:var(--acc);cursor:pointer;border-top:1px solid var(--line);background:#fbfcfd}
+.sv-more:hover{text-decoration:underline}
+#svAll{margin-left:10px;font-size:12px;vertical-align:middle}
+.sv-body td.missing{color:#b5bac2;text-align:center;vertical-align:middle;min-width:var(--w)}
+.fr{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:0 0 12px;overflow:hidden}
+.fr.inner{border:none;border-radius:0;margin:0;border-bottom:1px solid var(--line);background:#fbfcfd}
+.fr-head{display:flex;gap:10px;align-items:baseline;padding:7px 12px;border-bottom:1px solid var(--line)}
+.fr-head span{color:var(--mut);font-size:12px}
+.fr-strip{display:flex;gap:10px;overflow-x:auto;padding:10px 12px}
+.fr-strip figure{margin:0;flex:none}
+.fr-strip img{display:block;width:calc(var(--w) * 1.4);height:auto;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.fr-strip figcaption{font-size:11.5px;color:var(--mut);margin-top:2px;max-width:calc(var(--w) * 1.4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabview h3.sec{margin:18px 0 8px;font-size:14px}
+.sv-figs{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:#fbfcfd}
+.sv-figs figure{margin:0}.sv-figs img{display:block;width:calc(var(--w) * 1.4);height:auto;border:1px solid var(--line);cursor:zoom-in;background:#fff}
+.sv-figs figcaption{font-size:11.5px;color:var(--mut);margin-top:2px}
+/* overview */
+.ov-tiles{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.ov-tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:130px}
+.ov-tile .n{font-size:26px;font-weight:700;line-height:1.1}.ov-tile .l{color:var(--mut);font-size:12px}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:start}
+.ov-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.ov-card h3{margin:0 0 8px;font-size:14px}
+.ov-card table{width:100%;border-collapse:collapse;font-size:12.5px}
+.ov-card td{padding:3px 4px;border-bottom:1px solid #eef0f3;vertical-align:top}
+.ov-card td.k{color:var(--mut);white-space:nowrap;width:1%}
+.ov-chip{display:inline-block;margin:1px 3px 2px 0;padding:0 7px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;font-size:12px;cursor:pointer}
+.ov-chip:hover{border-color:var(--acc);color:var(--acc)}
+.ov-chip i{font-style:normal;color:var(--mut);margin-left:3px}
+.ov-bar{height:10px;background:#e8edf3;border-radius:5px;overflow:hidden;min-width:120px}.ov-bar span{display:block;height:100%;background:var(--acc);opacity:.65}
+.ov-link{border:none;background:none;padding:0;color:var(--txt);cursor:pointer;font:inherit;text-align:left}.ov-link:hover{color:var(--acc);text-decoration:underline}
+table{border-collapse:separate;border-spacing:0}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff;padding:3px;vertical-align:top}
+thead th{position:sticky;top:0;z-index:2;background:var(--head)}
+th.rowhead{position:sticky;left:0;z-index:1;background:var(--head);text-align:left}
+th.corner{left:0;z-index:3;color:var(--mut);font-weight:400;font-size:11px;text-align:left;vertical-align:bottom}
+.hc{display:flex;align-items:center;gap:3px}
+.colhead .hc{width:var(--w)}
+th.rowhead:not(.corner){min-width:160px;max-width:320px}
+.meta{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:8px;margin-top:3px;font-size:11.5px;font-weight:400;line-height:1.3}
+.meta .k{color:var(--mut)}
+.meta .kw{cursor:pointer;border-radius:3px}
+.meta .kw:hover{text-decoration:underline;background:rgba(47,111,222,.08)}
+.meta .kw.on{background:#fff3cd;color:#7a5200;font-weight:600}
+#kwInfo{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+#kwInfo:empty{display:none}
+#kwInfo .kwchip{padding:1px 8px;border-radius:10px;background:#fff3cd;border:1px solid #e6c35c;color:#7a5200;font-size:12px}
+.meta .v{color:#2b323c;overflow-wrap:anywhere}
+.colhead .meta{width:var(--w)}
+#views{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 10px;background:#fafbfc;border-bottom:1px solid var(--line)}
+#views .title{font-weight:600;margin-right:2px}
+#viewChips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.chip button{border:none;border-radius:0;padding:3px 10px}
+.chip .num{color:var(--mut);font-size:11px;margin-right:4px}
+.chip .ed{padding:3px 7px;color:var(--mut);border-left:1px solid var(--line)}
+.chip.active{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.chip.active .ap{color:var(--acc);font-weight:600}
+#viewEd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 10px;background:#eef3fc;border-bottom:1px solid var(--line)}
+#viewEd[hidden],#saveForm[hidden]{display:none}
+#viewEd input[type=text],#saveForm input{padding:3px 6px;border:1px solid var(--line);border-radius:5px;font:inherit;width:220px}
+#lbMeta{color:#bbb;font-size:12px;padding:0 12px 6px}
+#stacks{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 10px;background:#fafbfc;border-bottom:1px solid var(--line)}
+#stacks .title{font-weight:600;margin-right:2px}
+#stackChips{display:flex;gap:6px;flex-wrap:wrap}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;flex:none}
+#selBar{display:inline-flex;gap:6px;align-items:center;padding:0 8px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+#selBar[hidden],#stackEd[hidden]{display:none}
+#stackSave.dirty{background:#fff3cd;border-color:#d9a400}
+#stackEd{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:6px 10px;background:#f2f6ee;border-bottom:1px solid var(--line)}
+#stackEd label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mut)}
+#stackEd input,#stackEd textarea{font:12px/1.35 system-ui,sans-serif;padding:3px 6px;border:1px solid var(--line);border-radius:5px;color:var(--txt)}
+#stackEd input{width:240px}
+#stackEd textarea{width:300px;height:50px;resize:vertical}
+#seRuns{font-family:ui-monospace,Consolas,monospace!important}
+#stackEd .seHead{display:flex;align-items:center;font-weight:600;padding-top:16px}
+#stackEd .seBtns{display:flex;gap:6px;flex-wrap:wrap;padding-top:14px}
+#views[hidden],#stacks[hidden]{display:none}
+/* minimized menus: all bars collapse to 4 icons at the top of the sidebar */
+/* top area: the 4 menu icons at the top left; expanded bars stack to the right of them */
+/* bars span the full page width; the icons sit on top of the first open bar, whose contents are indented to make room */
+#top{position:relative;background:var(--panel);border-bottom:1px solid var(--line)}
+/* all bars collapsed: no top bar at all; the icons float in the top-left corner over the sidebar, which makes room for them */
+/* tabs (Runs, Stacks, Overview) sit at the right where the bars meet the content; the active tab joins the panel below */
+#tabs{position:absolute;right:10px;bottom:-1px;z-index:7;display:flex;gap:3px;align-items:flex-end}
+#tabs .tab{display:flex;align-items:center;justify-content:center;width:44px;height:30px;padding:0;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:#e4e8ee;color:var(--mut);cursor:pointer}
+#tabs .tab svg{width:20px;height:20px}
+#tabs .tab:hover:not(.active){background:#eef1f5;color:var(--txt);border-color:#c3cad3}
+#tabs .tab.active{height:33px;background:var(--bg);color:var(--acc);border-color:var(--line);box-shadow:inset 0 2px 0 var(--acc)}
+#tabs .tab.help{width:34px;margin-left:6px}
+#tabs .tab.help svg{width:18px;height:18px}
+#helpView{max-width:980px}
+#helpView h3{margin:22px 0 6px;font-size:14px}
+#helpView p,#helpView li{line-height:1.5}
+#helpView ul{margin:4px 0 10px;padding-left:20px}
+#helpView code{background:#e9ebef;padding:1px 4px;border-radius:3px}
+.lay{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin:8px 0}
+.lay > div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.lay b{display:block;margin-bottom:2px}
+.lay .d{color:var(--mut);font-size:12px;margin:0 0 6px}
+.tree{margin:0;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow-x:auto}
+.tree i{font-style:normal;color:var(--mut)}
+.tree .r{color:var(--acc)}
+.tree .s{color:#a05a00}
+.tree .o{color:#2e7d32}
+#helpYours{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:8px 12px;margin:6px 0 4px}
+#bars > .lastbar{padding-right:calc(var(--tabsW, 150px) + 14px) !important}
+/* all bars collapsed: only a thin strip with the 4 icons on the left and the tabs on the right */
+#top.none{height:var(--dockH, 34px)}
+#top.none #dock{background:transparent}
+#top.none #dock{background:var(--panel);border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-bottom-right-radius:8px}
+
+#dock{position:absolute;left:0;top:0;z-index:6;display:flex;gap:4px;padding:6px 8px;align-items:flex-start}
+#bars{display:flex;flex-direction:column}
+#bars > .firstbar{padding-left:calc(var(--dockW, 150px) + 6px) !important;min-height:var(--dockH, 34px)}
+header[hidden]{display:none}
+#dock button{position:relative;padding:1px 8px;font-size:15px;line-height:20px}
+#dock button.open{background:#dce7fb;border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#dock button.dirty::after{content:'';position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:#d9a400}
+.sval{font:inherit;font-weight:600;padding:0 6px;border-radius:9px;border:1px solid;background:#fff;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:15px;text-align:left}
+.svals{display:flex;flex-wrap:wrap;gap:3px}
+#smenu{position:fixed;z-index:20;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:6px;min-width:240px;max-width:360px;max-height:60vh;overflow:auto}
+#smenu[hidden]{display:none}
+td.fsel{box-shadow:inset 0 0 0 3px var(--acc)}
+td.fsel img{opacity:.85}
+#figBar{position:fixed;right:18px;bottom:16px;z-index:15;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px 10px}
+#figBar[hidden]{display:none}
+#resetDlg{position:fixed;inset:0;z-index:30;background:rgba(18,20,24,.45);display:flex;align-items:center;justify-content:center}
+#resetDlg[hidden]{display:none}
+#resetDlg .dlg{background:#fff;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:16px 18px;width:min(460px,92vw);display:flex;flex-direction:column;gap:8px}
+#resetDlg h3{margin:0}
+#resetDlg button[data-r]{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:7px 10px}
+#resetDlg button[data-r] span{color:var(--mut);font-size:12px}
+#resetDlg button[data-r=all] b{color:#b3261e}
+#resetDlg button[data-r=cancel]{align-items:center}
+#smenu .smh{padding:2px 6px 6px;color:var(--mut);border-bottom:1px solid var(--line);margin-bottom:4px}
+#smenu label{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:5px;cursor:pointer;white-space:nowrap}
+#smenu label:hover{background:#eef3fc}
+#smenu .smnew{width:100%;margin-top:6px;text-align:left}
+th.rowhead:not(.corner),thead th.colhead[data-kind=run]{cursor:pointer}
+th.sel .lbl{color:var(--acc)}
+.meta:empty{display:none}
+.meta .vonly{grid-column:1 / -1}
+th.sel{box-shadow:inset 4px 0 0 var(--acc)}
+thead th.sel{box-shadow:inset 0 4px 0 var(--acc)}
+.lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-weight:600}
+.acts{display:flex;gap:2px;flex:none}
+.acts button{padding:0 5px;font-size:12px;line-height:18px;opacity:.45}
+th:hover .acts button{opacity:1}
+/* Compact run headers (transposed + narrow columns, where run info would wrap over many lines):
+   icons on line 1, run name on line 2, both scaled to the column width; run info hidden
+   (kept invisible but measurable so the page can tell when it fits again). */
+#grid.compact thead th.colhead[data-kind=run] .hc{flex-direction:column;align-items:stretch;gap:1px;width:var(--w)}
+#grid.compact thead th.colhead[data-kind=run] .acts{order:-1;width:100%;gap:1px}
+#grid.compact thead th.colhead[data-kind=run] .acts button{flex:1 1 0;min-width:0;padding:0;opacity:1;font-size:clamp(7px, calc(var(--w) / 5), 13px);line-height:1.35}
+#grid.compact thead th.colhead[data-kind=run] .lbl{text-align:center;font-size:clamp(7px, calc(var(--w) / (var(--n, 6) * 0.62)), 13px)}
+#grid.compact thead th.colhead[data-kind=run] .meta{display:none}
+td img{display:block;width:var(--w);height:auto;aspect-ratio:4/3;cursor:zoom-in;background:#eceef1}
+td img[src]{background:transparent}
+td.missing{text-align:center;color:#b5bac2;vertical-align:middle}
+td.missing div{width:var(--w)}
+#empty{padding:40px;max-width:720px;color:var(--mut)}
+#empty code{background:#e9ebef;padding:1px 4px;border-radius:3px;color:var(--txt)}
+#settings{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 12px}
+#settings input[type=text]{width:520px;font:12px ui-monospace,Consolas,monospace;padding:4px}
+#settings table td,#settings table th{font:12px ui-monospace,Consolas,monospace;padding:2px 8px;background:none;border:none;border-bottom:1px solid #eee;text-align:left}
+#lb{position:fixed;inset:0;background:rgba(18,20,24,.93);display:flex;flex-direction:column;z-index:10;color:#eee}
+#lb[hidden]{display:none}
+.lbbar{display:flex;gap:8px;align-items:center;padding:8px 12px}
+.lbbar button{background:#2a2e35;color:#eee;border-color:#444}
+#lbTitle{font-weight:600;font-size:14px}
+.grow{flex:1}
+.lbbody{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:0;padding:0 8px 8px}
+.lbbody button{background:#2a2e35;color:#eee;border-color:#444;font-size:22px;padding:8px 12px}
+#lbImg{max-width:calc(100% - 120px);max-height:100%;object-fit:contain;background:#fff}
+.lbhint{text-align:center;color:#999;font-size:11px;padding-bottom:6px}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="dock">
+    <button id="dockGen" title="General menu (folder, size, transpose, …)">☰</button>
+    <button id="dockSel" title="Saved selections">★</button>
+    <button id="dockStk" title="Stacks">▤</button>
+    <button id="dockHost" hidden title="Hide the side panel of the page this viewer is embedded in">◧</button>
+    <button id="dockFs" title="Full screen (Esc to leave)">⛶</button>
+  </div>
+  <div id="tabs" role="tablist" aria-label="Views">
+    <button class="tab active" role="tab" data-tab="runs" aria-selected="true" title="Individual runs: runs × figures"><svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' aria-hidden='true'><rect x='2.5' y='3' width='4' height='3.2' rx='0.8'/><rect x='8' y='3' width='4' height='3.2' rx='0.8'/><rect x='13.5' y='3' width='4' height='3.2' rx='0.8'/><rect x='2.5' y='8.4' width='4' height='3.2' rx='0.8'/><rect x='8' y='8.4' width='4' height='3.2' rx='0.8'/><rect x='13.5' y='8.4' width='4' height='3.2' rx='0.8'/><rect x='2.5' y='13.8' width='4' height='3.2' rx='0.8'/><rect x='8' y='13.8' width='4' height='3.2' rx='0.8'/><rect x='13.5' y='13.8' width='4' height='3.2' rx='0.8'/></svg></button>
+    <button class="tab" role="tab" data-tab="stacks" aria-selected="false" title="Stacks: each stack with its runs and stacked figures"><svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round' aria-hidden='true'><path d='M10 2.8 17.5 6.6 10 10.4 2.5 6.6z'/><path d='M2.5 10.2 10 14 17.5 10.2'/><path d='M2.5 13.6 10 17.4 17.5 13.6'/></svg></button>
+    <button class="tab" role="tab" data-tab="overview" aria-selected="false" title="Overview: runs, run info, figure coverage and stacks at a glance"><svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' aria-hidden='true'><path d='M3 17h14'/><rect x='4' y='10' width='2.8' height='6' rx='0.6'/><rect x='8.6' y='5.5' width='2.8' height='10.5' rx='0.6'/><rect x='13.2' y='8' width='2.8' height='8' rx='0.6'/></svg></button>
+    <button class="tab help" role="tab" data-tab="help" aria-selected="false" title="Help: folder structure, with examples"><svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' aria-hidden='true'><circle cx='10' cy='10' r='7.5'/><path d='M7.6 7.7a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4'/><circle cx='10' cy='14.4' r='0.4' fill='currentColor'/></svg></button>
+  </div>
+  <div id="bars">
+<header>
+  <button id="openBtn" class="primary">Open folder…</button>
+  <button id="reopenBtn" hidden></button>
+  <button id="rescanBtn" disabled title="Re-read the folder for new/changed figures">⟳ Rescan</button>
+  <label id="autoWrap"><input type="checkbox" id="auto"> auto every <input type="number" id="autoSec" min="2" value="10"> s</label>
+  <input type="file" id="dirInput" webkitdirectory multiple hidden>
+  <span class="sep"></span>
+  <label title="Figure size. Double-click to fit: in the Runs tab all shown figures to the page width; in the Stacks tab the selected stack (or open folder) to the screen.">Size <input type="range" id="size" min="40" max="900" value="220"></label>
+  <label><input type="checkbox" id="transpose"> Transpose</label>
+  <label title="Show key/value info from runXXX.json files"><input type="checkbox" id="showMeta"> Run info</label>
+  <button id="resetBtn" title="Reset the view, saved selections and/or stacks (keeps the folder and parsing pattern)">Reset…</button>
+  <span class="sep"></span>
+  <span id="kwInfo"></span>
+  <span id="hiddenInfo"></span>
+  <button id="showAllBtn" hidden>Show everything</button>
+  <span id="status">No folder loaded</span>
+</header>
+
+<div id="views" hidden>
+  <span class="title">Saved selections</span>
+  <span id="viewChips"></span>
+  <button id="saveView">+ Save current…</button>
+  <span id="saveForm" hidden>
+    <input id="viewName" placeholder="label, e.g. good lxt scans">
+    <label id="ruleWrap" hidden title="Re-evaluate the run filter each time, so future matching runs are included automatically"><input type="checkbox" id="asRule"> runs by rule “<span id="ruleQ"></span>”</label>
+    <button id="saveViewOk" class="primary">Save</button><button id="saveViewCancel">Cancel</button>
+  </span>
+  <span class="hint" id="viewsHint"></span>
+  <span class="grow"></span>
+  <button id="clearViews" hidden title="Delete all saved selections for this folder">Clear all</button>
+</div>
+<div id="viewEd" hidden>
+  <b>Edit selection</b>
+  <input type="text" id="edName" title="Label">
+  <label>New runs: <select id="edRunMode"><option value="hide">shown</option><option value="show">hidden</option><option value="rule">shown if they match rule</option></select></label>
+  <input type="text" id="edQuery" placeholder="rule, e.g. Scan=lxt_fast, 100-150" title="Run filter re-evaluated every time this selection is used">  <label>New figures: <select id="edFigMode"><option value="hide">shown</option><option value="show">hidden</option></select></label>
+  <span class="hint" id="edSummary"></span>
+  <span class="grow"></span>
+  <button id="edLeft" title="Move left">◀</button><button id="edRight" title="Move right">▶</button>
+  <button id="edOverwrite" title="Replace this selection's contents with what is currently shown">Overwrite with current view</button>
+  <button id="edDelete">Delete</button>
+  <button id="edDone" class="primary">Done</button>
+</div>
+
+<div id="stacks" hidden>
+  <span class="title">Stacks</span>
+  <span id="stackChips"></span>
+  <button id="newStack">+ New stack</button>
+  <span id="selBar" hidden>
+    <b id="selCount"></b>
+    <button id="selToTarget"></button>
+    <button id="selRemove"></button>
+    <button id="selRemoveAll">Remove from all stacks</button>
+    <button id="selClear">Clear selection</button>
+  </span>
+  <button id="selShown" title="Tick every run currently shown in the grid">Select shown runs</button>
+  <span class="hint" id="stacksHint"></span>
+  <span class="grow"></span>
+  <span id="stackStatus" class="hint"></span>
+  <button id="stackSave" hidden></button>
+</div>
+<div id="stackEd" hidden>
+  <span class="seHead"><span class="swatch" id="seSwatch"></span><span id="seId"></span></span>
+  <label>Name<input type="text" id="seName" placeholder="e.g. lxt_fast 0-1ps 10uj"></label>
+  <label>Runs (comma-separated, applied when you leave the box)<textarea id="seRuns" placeholder="run004, run005, run009"></textarea></label>
+  <label>Comments<textarea id="seComments" placeholder="notes for later analysis"></textarea></label>
+  <label>Analysis (instructions for the LLM agent)<textarea id="seAnalysis" placeholder="e.g. rebin the stack in 10fs steps from -0.5-2ps"></textarea></label>
+  <span class="seBtns">
+    <button id="seShow" title="Hide all runs that are not in this stack">Show only these runs</button>
+    <button id="seSelect">Select these runs</button>
+    <button id="seDownload" title="Save a copy of the JSON via the browser's downloads">Download JSON</button>
+    <button id="seDelete">Delete stack</button>
+    <button id="seDone" class="primary">Done</button>
+  </span>
+</div>
+
+<div id="settings" hidden>
+  <div><b>Custom pattern</b> (optional): a JavaScript regex that must include the named groups <code>(?&lt;run&gt;…)</code> and <code>(?&lt;fig&gt;…)</code>. It's matched against each image's path relative to the chosen folder.
+  Leave it empty to use the default: <code>run_XXX/figure.png</code> (the folder is the run), or <code>run123_figure.png</code> (everything up to the first number is the run).</div>
+  <div style="margin:6px 0">
+    <input type="text" id="regex" placeholder="e.g.  ^(?<fig>[^/]+)/(?<run>[^/]+)\.\w+$     or     ^.*?(?<run>\d{4})_(?<fig>.+)\.\w+$">
+    <label style="display:inline-flex;gap:4px;margin-left:8px"><input type="checkbox" id="swap"> swap run ↔ figure</label>
+    <button id="applyParse" class="primary">Apply</button>
+  </div>
+  <div id="preview"></div>
+</div>
+  </div>
+</div>
+
+<main>
+  <aside>
+    <section data-kind="fig">
+      <h3>Figures <span class="count"></span></h3>
+      <input class="q" placeholder="xes, delay, /diff.*/" title="Comma-separated: an item matches if any term matches.&#10;text → part of the name&#10;/regex/ → regular expression">
+      <div class="btns">
+        <button data-act="all" title="Show all">All</button><button data-act="none" title="Hide all">None</button><button data-act="invert" title="Swap shown and hidden">Invert</button><span class="bsep"></span><button data-act="only" title="Show only the items matching the search (or press Enter in the search box; Enter again undoes it)">Only</button><button data-act="show" title="Also show the items matching the search">+</button><button data-act="hide" title="Hide the items matching the search">−</button>
+      </div>
+      <div class="list"></div>
+    </section>
+    <section data-kind="run">
+      <h3>Runs <span class="count"></span></h3>
+      <input class="q" placeholder="lxt_fast, 10uj, 100-150, Temp<10" title="Comma-separated: a run matches if any term matches.&#10;text → run name, any run-info key or value, or stack name&#10;100-150 or 212 → run number&#10;key:text → that run-info field contains text (Scan:lxt)&#10;key=value, key<x, key>x → exact / numeric comparison (Temp<10)&#10;stack=stack01, stack=any, stack=none&#10;/regex/ → run name or run info">
+      <div class="btns">
+        <button data-act="all" title="Show all">All</button><button data-act="none" title="Hide all">None</button><button data-act="invert" title="Swap shown and hidden">Invert</button><span class="bsep"></span><button data-act="only" title="Show only the items matching the search (or press Enter in the search box; Enter again undoes it)">Only</button><button data-act="show" title="Also show the items matching the search">+</button><button data-act="hide" title="Hide the items matching the search">−</button>
+      </div>
+      <div class="list"></div>
+      <div class="hint">Shift-click a checkbox to set a range · Alt-click a name to show only that one</div>
+    </section>
+  </aside>
+  <div id="asideGrip" title="Drag to resize the sidebar · double-click to reset"></div>
+  <div id="gridWrap">
+    <table id="grid"></table>
+    <div id="empty">
+      <div id="folderDiag" hidden style="background:#fff8e1;border:1px solid #e6c35c;border-radius:8px;padding:8px 12px;margin-bottom:12px;color:#5c4400">
+        <b>No folder opened automatically.</b> Places tried:<ul style="margin:4px 0 6px;padding-left:18px"></ul>
+        Easiest fix: put this page and a <code>figures/</code> folder side by side, and run <code>python make_manifest.py figures</code> after making new figures (it writes <code>figures/manifest.json</code>, which lets any web server show the folder).
+      </div>
+      <h2 style="color:var(--txt)">Run Navigator</h2>
+      <p>Click <b>Open folder…</b> and choose the folder that holds your figures. The page finds every image in it (png, jpg, svg, webp, gif) and arranges them in a grid.</p>
+      <p><b>Automatic folder:</b> when this page is served (Jupyter, the eLog, any web server) it looks for, in order: the folder given as <code>?folder=…</code> in the page address, a <code>figures/</code> folder next to this page, the page's own folder, then <code>DEFAULT_FOLDER</code> if it is set at the top of the script. On a plain web server the folder needs a <code>manifest.json</code> (made by <code>make_manifest.py</code>) or a directory listing. Through Jupyter no manifest is needed and stacks are saved to the folder.</p>
+      <p><b>Default folder:</b> a folder given as <code>run_navigator.html?folder=path/to/experiment/</code>, or <code>DEFAULT_FOLDER</code> set in the script, opens automatically when this page is served from the same machine, e.g. opened through Jupyter (in JupyterLab: right-click the file → <i>Open in New Browser Tab</i>, so the address contains <code>/files/</code>) or a web server. A page opened directly as a file can't open folders by path, so use <b>Open folder…</b> there.</p>
+      <p>Layouts it recognizes without any setup:</p>
+      <ul>
+        <li><code>run_0123/delay_scan.png</code>: a subfolder per run, with the file names as figure names</li>
+        <li><code>run0123_delay_scan.png</code>: all files in one folder, where the run name is everything up to the first number</li>
+      </ul>
+      <p>Other layouts (stacks, overview, nested <code>figures/</code> folders) are described in the <b>?</b> tab.</p>
+      <p><b>Run info:</b> click any key or value under a run (e.g. <i>Scan: lxt_fast</i>) to show only runs with the same value; click it again to undo. Several clicked values combine.</p>
+      <p>A JSON file named after a run (<code>run004.json</code>, anywhere in the folder), or any <code>.json</code> inside a run's subfolder, is read as key/value pairs such as <code>{"Temp": "5C", "Scan": "lxt_fast"}</code> and shown under the run name. The run filter can search it too, e.g. <code>Scan=lxt_fast</code> or <code>Temp&lt;10</code>.</p>
+      <p><b>Tabs</b> at the top right switch the view: <b>Runs</b> (this grid of runs × figures), <b>Stacks</b> (one row of figures per subfolder of <code>stacks/</code>; a folder named after a stack, e.g. <code>stacks/stack02/</code>, joins that stack with its comments, analysis keywords and runs) and <b>Overview</b> (figures from an <code>Overview/</code> folder, any capitalization, with each subfolder on its own row, then counts, run info values, figure coverage and stacks; click a value or figure to jump back to the Runs tab filtered on it). Neither folder is shown as a run.</p>
+      <p>The four icons at the top left open and close the menu bars: ☰ general menu, ★ saved selections, ▤ stacks (a dot means unsaved stack changes), ⛶ full screen. When the viewer is shown inside another page from the same server (e.g. the eLog Summaries tab), a fifth icon ◧ hides that page's side panel (remembered), and ⛶ makes the viewer cover the whole window. A highlighted icon means its bar is open; collapse them all to give the figures the whole page.</p>
+      <p><b>Saved selections:</b> set up what's shown, then click <b>+ Save current…</b> and give it a label. Click a saved selection (or press 1–9) to switch to it, and click ⋯ to rename, overwrite or delete it. Saved selections are stored in this browser for each folder, so they're still there next session.</p>
+      <p><b>Stacks:</b> click run names in the grid to select them (shift-click for a range, or use <b>Select shown runs</b>), then click <b>+ New stack</b> and give it a name like <i>lxt_fast 0-1ps 10uj</i>. Stack members get a colored row (diagonal stripes in each stack's color when a run is in several stacks) and a <i>stack:</i> line in their info. A run can be in any number of stacks: click a stack label, or ⊕ in the run header, to tick the stacks it belongs to. Click a stack in the Stacks bar to make it the target: <b>Add to …</b> then adds the ticked runs to it, and <b>S</b> in the full-size view adds or removes the current run. Each stack is saved as <code>stacks/stack01.json</code>, <code>stack02.json</code>, … in your folder, with the run list, name, comments, each run's info and figure paths, ready for an LLM. The run filter accepts <code>stack=stack01</code>, <code>stack=any</code> or <code>stack=none</code>.</p>
+      <p>To hide a figure for every run, or a run for every figure, click <b>✕</b> in its row or column header, or untick it in the sidebar. <b>◎</b> shows only that item. Click any image to view it full size, then use the arrow keys to move between figures and runs. Ctrl-click a figure to select its run; Shift-click figures to pick several, then <b>Open as grid in new tab</b>. <b>Reset…</b> in the general menu offers View (show everything again), Selections (delete saved selections), Stacks (delete stacks) or All; the folder is always kept.</p>
+      <p style="font-size:12px">Works best in Chrome or Edge, which can remember the folder and pick up new figures with Rescan or auto-refresh. Other browsers ask you to choose the folder again each time you rescan.</p>
+    </div>
+  </div>
+  <div id="stackView" class="tabview" hidden></div>
+  <div id="overView" class="tabview" hidden></div>
+  <div id="helpView" class="tabview" hidden>
+    <h2>Folder structure</h2>
+    <p class="note">Open the experiment's top folder (e.g. <code>2610_swissfel/</code> or <code>XCS10163212226/</code>), or the <code>figures</code> folder inside it. Opening the top folder is best: its name is unique, so remembered selections and stacks stay with that experiment. Next to a <code>figures</code> folder only <code>figures/</code>, <code>stacks/</code> and <code>overview/</code> are read; raw data, notebooks and other folders there are ignored. Run Navigator finds the runs, stacks and overview figures itself. Colours below: <span style="color:var(--acc)">runs</span> (Runs tab), <span style="color:#a05a00">stacked data</span> (Stacks tab), <span style="color:#2e7d32">overview</span> (Overview tab).</p>
+    <div id="helpYours"></div>
+    <h3>Supported layouts</h3>
+    <div class="lay">
+      <div><b>1 · Side by side</b><p class="d">Runs in <code>figures/</code>, with <code>stacks/</code> and <code>overview/</code> next to it.</p>
+<pre class="tree">2610_swissfel/
+├─ raw/, notebooks/ …  <i>ignored</i>
+├─ figures/
+│  ├─ <span class="r">run0101/</span>
+│  │  ├─ xes.png
+│  │  └─ delay_scan.png
+│  ├─ <span class="r">run0102/</span> …
+│  └─ <span class="r">run0101.json</span>   <i>run info</i>
+├─ <span class="s">stacks/</span>
+│  ├─ stack01.json     <i>stack definition</i>
+│  ├─ <span class="s">stack01/</span>svd.png  <i>joins stack01</i>
+│  └─ <span class="s">water_15C/</span>T.png  <i>own row</i>
+└─ <span class="o">overview/</span>
+   ├─ timeline.png
+   └─ <span class="o">detector/</span>gain.png</pre></div>
+      <div><b>2 · Nested figures/</b><p class="d">Everything inside one <code>figures/</code> folder; runs in <code>figures/figures/</code>.</p>
+<pre class="tree">XCS10163212226/
+├─ hdf5/, scratch/ …   <i>ignored</i>
+└─ figures/
+   ├─ figures/
+   │  ├─ <span class="r">run0101/</span>xes.png
+   │  └─ <span class="r">run0102/</span>xes.png
+   ├─ <span class="s">stacks/</span>
+   │  ├─ stack01.json
+   │  └─ <span class="s">stack01/</span>svd.png
+   └─ <span class="o">overview/</span>
+      └─ timeline.png</pre></div>
+      <div><b>3 · Stacked data next to runs</b><p class="d">Any folder in <code>figures/</code> whose name is not a run name holds stacked data.</p>
+<pre class="tree">experiment/
+└─ figures/
+   ├─ <span class="r">run0101/</span>xes.png
+   ├─ <span class="r">run0102/</span>xes.png
+   ├─ <span class="r">run0103/</span>xes.png
+   ├─ <span class="s">Water_15C_lxt/</span>
+   │  └─ stacked.png   <i>own row</i>
+   ├─ <span class="s">Water_20C_lxt/</span> …
+   └─ <span class="o">overview/</span>
+      └─ timeline.png</pre></div>
+      <div><b>Simplest: runs only</b><p class="d">Run folders at the top, or flat files named <code>&lt;run&gt;_&lt;figure&gt;</code>.</p>
+<pre class="tree">beamtime/
+├─ <span class="r">run0101/</span>xes.png
+├─ <span class="r">run0102/</span>xes.png
+└─ <span class="s">stacks/</span>stack01.json
+
+flat/
+├─ <span class="r">run0101</span>_xes.png
+└─ <span class="r">run0102</span>_xes.png</pre></div>
+    </div>
+    <h3>How folders are recognized</h3>
+    <ul>
+      <li><b>Runs folder.</b> Starting at the folder you opened, folders called <code>figures</code> are followed downwards; the deepest one holds the runs (or the opened folder itself if there is none). On each level that has a <code>figures</code> folder, only <code>figures/</code>, <code>stacks/</code> and <code>overview/</code> are read.</li>
+      <li><b>Runs.</b> In the runs folder, the folders that share the most common numbered name (digits ignored, e.g. <code>run####</code>) are runs. Each image in a run folder is a figure; images in subfolders are named <code>sub/figure</code>. Loose images named <code>run0101_xes.png</code> work too.</li>
+      <li><b>Stacks.</b> <code>stacks/</code> folders (any capitalization), at the top or inside a <code>figures</code> folder. Each subfolder is a row of figures in the Stacks tab; a subfolder named after a stack (<code>stack01/</code>) is shown with that stack. In layout 3, the non-run folders next to the runs are rows as well.</li>
+      <li><b>Overview.</b> <code>overview/</code>, <code>Overview/</code>, <code>OVERVIEW/</code>… at the top or inside a <code>figures</code> folder. Images directly inside form the first row; each subfolder is its own row.</li>
+      <li><b>Ignored.</b> <code>stacks</code>, <code>overview</code> and <code>figures</code> are never treated as runs; files outside the runs folder that fit none of the above are listed as unrecognized in the status tooltip.</li>
+    </ul>
+    <h3>Run info and stack files</h3>
+    <ul>
+      <li><b>Run info</b> (shown under run names and searchable, e.g. <code>Scan=lxt</code>): a <code>.json</code> file named after the run (<code>run0101.json</code>) or placed in the run folder. Nested keys are flattened.</li>
+      <li><b>Stacks</b> are saved as <code>stackNN.json</code> in the <code>stacks/</code> folder found; if there is none, a <code>stacks/</code> folder is created next to <code>overview/</code> (or next to the runs folder). The file lists the stack's name, comments, analysis note, runs and their run info, so analysis scripts can read it.</li>
+    </ul>
+<pre class="tree" style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:inline-block">stacks/stack01.json
+{ "stack": "stack01", "name": "Water 15C delay scan",
+  "comments": "…", "analysis": "…",
+  "runs": "run0101, run0102", "n_runs": 2,
+  "run_info": { "run0101": { "Scan": "lxt" }, … } }</pre>
+    <h3>Tips</h3>
+    <ul>
+      <li>Hover the figure count in the general bar to see which layout was detected.</li>
+      <li>On a web server (Jupyter, or any server with <code>manifest.json</code> from <code>make_manifest.py</code>), open the page with the folder in the URL; the same rules apply.</li>
+    </ul>
+  </div>
+</main>
+
+<div id="smenu" hidden></div>
+<div id="resetDlg" hidden><div class="dlg" role="dialog" aria-label="Reset">
+  <h3>Reset</h3>
+  <div class="hint" style="margin:0">The folder and the parsing pattern are always kept.</div>
+  <button data-r="view"><b>View</b><span>Show all runs and figures; clear searches, keyword filters and selected runs/figures; reset size, transpose and run info</span></button>
+  <button data-r="selections"><b>Selections</b><span id="rsSel"></span></button>
+  <button data-r="stacks"><b>Stacks</b><span id="rsStk"></span></button>
+  <button data-r="all"><b>All</b><span>View + saved selections + stacks</span></button>
+  <button data-r="cancel">Cancel</button>
+</div></div>
+<div id="figBar" hidden><b id="figCount"></b><button id="figOpen" class="primary">Open as grid in new tab</button><button id="figClear">Clear</button></div>
+
+<div id="lb" hidden>
+  <div class="lbbar">
+    <span id="lbTitle"></span><span class="grow"></span>
+    <button data-lb="hidefig">Hide this figure</button>
+    <button data-lb="hiderun">Hide this run</button>
+    <button data-lb="close">✕ (Esc)</button>
+  </div>
+  <div id="lbMeta"></div>
+  <div class="lbbody">
+    <button data-lb="prev" title="Previous figure (←)">‹</button>
+    <img id="lbImg" alt="">
+    <button data-lb="next" title="Next figure (→)">›</button>
+  </div>
+  <div class="lbhint">← → previous/next figure · ↑ ↓ previous/next run · S add/remove run in target stack · Esc to close</div>
+</div>
+
+<script>
+if (window !== window.top) document.documentElement.classList.add('embedded');
+const IMG = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+const coll = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = (r, f) => r + '\u0000' + f;
+const KIND = {run: 'run', fig: 'figure'};
+
+function load(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+const JSON_RE = /\.json$/i;
+const S = { dir: null, source: null, rootName: '', files: [], jsons: [], cells: new Map(),
+  items: {run: [], fig: []}, hidden: {run: new Set(), fig: new Set()}, unparsed: [], sig: '',
+  meta: new Map(), metaStr: new Map(), sel: new Set(), ssig: '', stackFiles: [] };
+const STACK_RE = /(^|\/)stack\d+\.json$/i;
+const cfg = Object.assign({size: 220, transpose: false, regex: '', swap: false, autoSec: 10, showMeta: true}, load('xgrid:cfg') || {});
+const metaCache = new Map();  // path -> {sig, entries}
+const saveCfg = () => save('xgrid:cfg', cfg);
+const urlCache = new Map();   // path -> {sig, url}
+const aspect = new Map();     // path -> "w/h"
+let scanning = false, timer = null;
+
+/* ---------- parsing ---------- */
+cfg.regex = ''; cfg.swap = false;   // custom parsing patterns were removed: use the folder structure (see the ? tab) instead
+function compileRe(){
+  if (!cfg.regex) return null;
+  try { return new RegExp(cfg.regex); } catch { return 'bad'; }
+}
+function parse(p, re){
+  if (re === 'bad') return null;
+  if (re){
+    const m = re.exec(p);
+    if (!m || !m.groups || !m.groups.run || !m.groups.fig) return null;
+    return {run: m.groups.run, fig: m.groups.fig};
+  }
+  const parts = p.split('/');
+  const stem = parts.pop().replace(/\.[^.]+$/, '');
+  if (parts.length) return {run: parts[0], fig: [...parts.slice(1), stem].join('/')};
+  const m = /^(.*?\d+)[_\-. ]+(.+)$/.exec(stem);
+  return m ? {run: m[1], fig: m[2]} : null;
+}
+/* ---------- folder layout ----------
+   Accepted layouts (the folder you open may be any of these, or the folder above them):
+     figures/ + stacks/ + overview/                (side by side)
+     figures/figures/ + figures/stacks/ + figures/overview/
+     figures/ with run folders, other folders of stacked data, and figures/overview/
+   Steps: follow folders named "figures" downwards to find where the runs are; collect "stacks" and "overview"
+   folders (any capitalization) on the way; inside the runs folder, folders that follow the most common run-name
+   pattern (digits replaced, e.g. run###) are runs, any other folder holds stacked data (one Stacks-tab row each). */
+// where new stackNN.json files are written: the stacks folder found, else stacks/ next to the runs
+function stacksHome(){ const L = S.layout; if (!L) return 'stacks/'; if (L.stacksDirs[0]) return L.stacksDirs[0];
+  const up = d => d.replace(/[^/]+\/$/, ''); return (L.overDirs[0] ? up(L.overDirs[0]) : up(L.runs || '')) + 'stacks/'; }
+function detectLayout(paths){
+  const childDirs = pre => { const m = new Map(); for (const p of paths){ if (!p.startsWith(pre)) continue; const rest = p.slice(pre.length).split('/'); if (rest.length > 1) m.set(rest[0].toLowerCase(), rest[0]); } return m; };
+  const stacksDirs = [], overDirs = [];
+  const collect = (pre, kids) => { if (kids.has('stacks')) stacksDirs.push(pre + kids.get('stacks') + '/'); if (kids.has('overview')) overDirs.push(pre + kids.get('overview') + '/'); };
+  let runs = '', kids = childDirs(''); collect('', kids);
+  for (let i = 0; i < 4 && kids.has('figures'); i++){ runs = runs + kids.get('figures') + '/'; kids = childDirs(runs); collect(runs, kids); }
+  const special = new Set(['stacks', 'overview', 'figures']);
+  const names = [...kids.values()].filter(n => !special.has(n.toLowerCase()));
+  const pat = n => n.replace(/\d+/g, '#');
+  const counts = new Map(); for (const n of names){ const k = pat(n); if (k.includes('#')) counts.set(k, (counts.get(k) || 0) + 1); }
+  let best = null, bc = 0;
+  for (const [k, c] of counts) if (c > bc || (c === bc && /run/i.test(k) && !/run/i.test(best || ''))){ best = k; bc = c; }
+  if (bc < 2) best = null;                                         // no clear run-name pattern: every folder is a run
+  const stackFolders = best ? names.filter(n => pat(n) !== best).map(n => runs + n + '/') : [];
+  return {runs, stacksDirs, overDirs, stackFolders, runPattern: best};
+}
+function reparse(){
+  const re = compileRe();
+  const cells = new Map(), runs = new Set(), figs = new Set(), un = [];
+  const L = S.layout = detectLayout(S.files.map(f => f.path).concat((S.jsons || []).map(f => f.path)));
+  S.stackFigs = new Map(); S.overFigs = new Map();     // folder ('' = top level) -> [{fig, entry}]
+  S.stackDirs = new Map();                             // stacks row -> its folder path (for the folder's own .json files)
+  const addTo = (m, group, fig, f) => { if (!m.has(group)) m.set(group, []); m.get(group).push({fig, entry: f}); };
+  const stem = x => x.replace(/\.[^.]+$/, '');
+  for (const f of S.files){
+    const p = f.path;
+    const od = L.overDirs.find(d => p.startsWith(d)), sd = L.stacksDirs.find(d => p.startsWith(d)), fd = L.stackFolders.find(d => p.startsWith(d));
+    if (od || sd){                                    // overview/ or stacks/: files directly inside = '' row, each subfolder = a row
+      const rest = p.slice((od || sd).length).split('/'), group = rest.length > 1 ? rest[0] : '';
+      if (sd && group.toLowerCase() === 'overview') continue;
+      if (sd) S.stackDirs.set(group, group ? sd + group + '/' : sd);
+      addTo(od ? S.overFigs : S.stackFigs, group, stem((rest.length > 1 ? rest.slice(1) : rest).join('/')), f);
+      continue;
+    }
+    if (fd){                                          // a non-run folder next to the runs: stacked data, one row
+      addTo(S.stackFigs, fd.slice(L.runs.length, -1), stem(p.slice(fd.length)), f); S.stackDirs.set(fd.slice(L.runs.length, -1), fd);
+      continue;
+    }
+    if (!p.startsWith(L.runs)){ un.push(p); continue; }
+    const r = parse(p.slice(L.runs.length), re);
+    if (!r){ un.push(p); continue; }
+    let {run, fig} = r;
+    if (cfg.swap) [run, fig] = [fig, run];
+    cells.set(key(run, fig), f); runs.add(run); figs.add(fig);
+  }
+  for (const m of [S.stackFigs, S.overFigs]) for (const list of m.values()) list.sort((a, b) => coll.compare(a.fig, b.fig));
+  S.cells = cells; S.unparsed = un;
+  S.items.run = [...runs].sort(coll.compare);
+  S.items.fig = [...figs].sort(coll.compare);
+}
+// returns true if the grid needs a full re-render
+async function ingest(files){
+  S.skipped = (files.skipped || []).filter(p => !/(^|\/)manifest\.json$/i.test(p)); S.ignored = files.ignored || [];
+  const sigOf = a => a.map(f => f.path + ':' + f.file.lastModified + ':' + f.file.size).sort().join('|');
+  const stk = files.filter(f => STACK_RE.test(f.path)).sort((a, b) => coll.compare(a.path, b.path));
+  const main = files.filter(f => !STACK_RE.test(f.path));
+  const sig = sigOf(main), ssig = sigOf(stk);
+  if (sig === S.sig){
+    // only stack files changed (e.g. our own save, or edited outside): refresh colors, no full re-render
+    if (ssig !== S.ssig){ S.ssig = ssig; S.stackFiles = stk; await loadStacks(stk); refreshStacksUI(); }
+    return false;
+  }
+  const first = !S.items.run.length && !S.items.fig.length;
+  const prev = {run: new Set(S.items.run), fig: new Set(S.items.fig)};
+  S.sig = sig; S.ssig = ssig; S.stackFiles = stk;
+  S.files = main.filter(f => IMG.test(f.path));
+  S.jsons = main.filter(f => JSON_RE.test(f.path));
+  reparse();
+  await loadMeta();
+  await loadStacks(stk);
+  if (!first) applyNewItemRule(prev);
+  return true;
+}
+
+/* ---------- run info (JSON) ---------- */
+function flatten(obj, pre, out){
+  for (const [k, v] of Object.entries(obj)){
+    const kk = pre ? pre + '.' + k : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) flatten(v, kk, out);
+    else out.push([kk, Array.isArray(v) ? v.map(x => typeof x === 'object' ? JSON.stringify(x) : x).join(', ') : String(v)]);
+  }
+  return out;
+}
+async function readJson(f){
+  const sig = f.file.lastModified + ':' + f.file.size;
+  const c = metaCache.get(f.path);
+  if (c && c.sig === sig) return c.entries;
+  let entries;
+  try {
+    const data = JSON.parse(await f.file.text());
+    entries = data && typeof data === 'object' && !Array.isArray(data) ? flatten(data, '', []) : [['value', JSON.stringify(data)]];
+  } catch (e){ entries = [['⚠ ' + f.path.split('/').pop(), 'invalid JSON']]; }
+  metaCache.set(f.path, {sig, entries});
+  return entries;
+}
+function runForJson(p, re){
+  const stem = p.split('/').pop().replace(/\.json$/i, '');
+  const known = new Set(S.items.run);
+  if (known.has(stem)) return stem;
+  const base = S.layout?.runs || '';
+  const r = p.startsWith(base) ? parse(p.slice(base.length), re) : null;
+  if (r){ const run = cfg.swap ? r.fig : r.run; if (known.has(run)) return run; }
+  return null;
+}
+async function mapLimit(items, n, fn){
+  const out = new Array(items.length); let next = 0;
+  await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => { while (next < items.length){ const i = next++; out[i] = await fn(items[i]); } }));
+  return out;
+}
+async function loadMeta(){
+  const re = compileRe(), meta = new Map();
+  const sorted = [...S.jsons].sort((a, b) => coll.compare(a.path, b.path));
+  // at most 8 files at a time: kinder to web servers and Jupyter than hundreds of parallel requests
+  const res = await mapLimit(sorted, 8, async f => [runForJson(f.path, re), await readJson(f)]);
+  for (const [run, entries] of res){
+    if (!run) continue;
+    if (!meta.has(run)) meta.set(run, []);
+    meta.get(run).push(...entries);
+  }
+  S.meta = meta;
+  S.metaStr = new Map([...meta].map(([r, es]) => [r, es.map(([k, v]) => k + ': ' + v).join('\n').toLowerCase()]));
+}
+// keys not shown under the run name (the run is already named in the header); still usable in the filter
+const HIDE_KEY = k => k.trim().toLowerCase() === 'run';
+const shownMeta = run => (S.meta.get(run) || []).filter(([k]) => !HIDE_KEY(k));
+// inner HTML of a run's info block: "stack: <label>" first (if any), then the JSON key/values
+// display mode of a run-info key in transposed columns: 'full' (key: value), 'value' (value only) or 'hidden'
+const metaModeOf = k => cfg.transpose ? (S.metaMode.get(k) || 'full') : 'full';
+function metaInner(run){
+  const sts = stacksOf(run), sm = metaModeOf('__stack');
+  let h = '';
+  if (sts.length && sm !== 'hidden'){
+    const pills = sts.map(st => {
+      const c = stackColor(st);
+      return `<button class="sval" style="border-color:${c.mid};color:${c.dk}" title="Click to choose this run's stacks">${esc(stackLabel(st))}</button>`;
+    }).join('');
+    h += sm === 'full' ? `<span class="k">${sts.length > 1 ? 'stacks' : 'stack'}:</span><span class="v svals">${pills}</span>`
+                       : `<span class="v svals vonly">${pills}</span>`;
+  }
+  if (cfg.showMeta) h += shownMeta(run).map(([k, v]) => {
+    const mode = metaModeOf(k); if (mode === 'hidden') return '';
+    const on = kwActive(k, v) ? ' on' : '', d = `data-k="${esc(k)}" data-v="${esc(v)}" title="${esc(k)}: ${esc(v)} (click to show only runs with this value; click again to undo)"`;
+    return mode === 'full' ? `<span class="k kw${on}" ${d}>${esc(k)}:</span><span class="v kw${on}" ${d}>${esc(v)}</span>`
+                           : `<span class="v kw vonly${on}" ${d}>${esc(v)}</span>`;
+  }).join('');
+  return h;
+}
+function metaHTML(run){ return `<div class="meta">${metaInner(run)}</div>`; }
+
+/* ---------- scanning ---------- */
+/* An experiment folder may hold much more than figures (raw data, notebooks, scratch). While a level contains a
+   folder named "figures" (any capitalization), only figures/, stacks/ and overview/ at that level are read; everything
+   else there is ignored (listed in the ? tab). E.g. 2610_swissfel/{figures,stacks,overview} or
+   XCS10163212226/figures/{figures,stacks,overview}. Levels without a figures folder are read completely. */
+const KEEP_DIRS = new Set(['figures', 'stacks', 'overview']);
+async function scanDir(dir){
+  const out = [], skipped = [], ignored = []; out.skipped = skipped; out.ignored = ignored;   // skipped: not image/.json; ignored: left out next to figures/
+  async function walk(d, prefix, depth, chain){
+    const jobs = [], entries = [];
+    for await (const h of d.values()) if (!h.name.startsWith('.')) entries.push(h);
+    const prune = chain && entries.some(h => h.kind === 'directory' && h.name.toLowerCase() === 'figures');
+    for (const h of entries){
+      const p = prefix ? prefix + '/' + h.name : h.name, low = h.name.toLowerCase();
+      if (prune && !(h.kind === 'directory' && KEEP_DIRS.has(low))){ ignored.push(p + (h.kind === 'directory' ? '/' : '')); continue; }
+      if (h.kind === 'directory'){ if (depth < 7) jobs.push(walk(h, p, depth + 1, prune && low === 'figures')); }
+      else if (IMG.test(h.name) || JSON_RE.test(h.name)) jobs.push(h.getFile().then(file => out.push({path: p, file}), () => {}));
+      else skipped.push(p);
+    }
+    await Promise.all(jobs);
+  }
+  await walk(dir, '', 0, true);
+  return out;
+}
+// the same rule for a flat list of paths (folder picked through the fallback file input): returns path -> kept?
+function keepFilter(paths){
+  const keep = [], drop = [];
+  let pre = '';
+  for (let i = 0; i < 8; i++){
+    const kids = new Map();
+    for (const p of paths) if (p.startsWith(pre)){ const r = p.slice(pre.length).split('/'); kids.set(r.length > 1 ? r[0] + '/' : r[0], r.length > 1); }
+    const fig = [...kids.keys()].find(k => k.toLowerCase() === 'figures/');
+    if (!fig){ keep.push(pre); break; }
+    for (const k of kids.keys()){ const low = k.toLowerCase(); if (low === 'stacks/' || low === 'overview/') keep.push(pre + k); else if (k !== fig) drop.push(pre + k); }
+    pre += fig;
+  }
+  return {ok: p => keep.some(k => p.startsWith(k)), ignored: drop};
+}
+function loadHidden(){
+  const h = load('xgrid:hidden:' + S.rootName) || {};
+  S.hidden.run = new Set(h.run || []); S.hidden.fig = new Set(h.fig || []);
+  S.lastView = null; loadViews(); resetStacks();
+}
+function saveHidden(){ save('xgrid:hidden:' + S.rootName, {run: [...S.hidden.run], fig: [...S.hidden.fig]}); }
+
+async function useDir(d){
+  S.dir = d; S.source = 'handle'; S.rootName = d.name; S.sig = ''; S.ssig = '';
+  loadHidden(); setStatus('Scanning ' + d.name + '…');
+  const files = await scanDir(d);
+  await ingest(files); render();
+  if (!d.remote) saveHandle(d);
+  $('#rescanBtn').disabled = false; $('#auto').disabled = false; setAuto();
+  document.title = d.name + ' · Run Navigator';
+}
+async function rescan(quiet){
+  if (scanning) return;
+  if (S.source === 'input'){ if (!quiet) $('#dirInput').click(); return; }
+  if (!S.dir) return;
+  scanning = true;
+  try {
+    const files = await scanDir(S.dir);
+    if (await ingest(files)) render(); else if (!quiet) setStatus(statusText() + ' · no changes');
+  } catch (e){ setStatus('Rescan failed: ' + e.message); }
+  finally { scanning = false; }
+}
+function setAuto(){
+  clearInterval(timer);
+  if ($('#auto').checked && S.source === 'handle')
+    timer = setInterval(() => rescan(true), Math.max(2, +cfg.autoSec || 10) * 1000);
+}
+
+/* IndexedDB: remember last folder handle (Chrome/Edge) */
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open('xgrid', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function saveHandle(h){ try { const db = await idb(); db.transaction('h', 'readwrite').objectStore('h').put(h, 'last'); } catch {} }
+async function getHandle(){ try { const db = await idb(); return await new Promise(res => {
+  const q = db.transaction('h').objectStore('h').get('last'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch { return null; } }
+
+/* ---------- visibility helpers ---------- */
+/* Keyword filters from clicking run-info values: show only runs whose info has key = value (all active filters must match).
+   Kept separate from the hidden lists, so clicking again restores exactly what was shown before. */
+S.kw = [];
+const kwSame = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+const kwActive = (k, v) => S.kw.some(f => kwSame(f.k, k) && kwSame(f.v, v));
+const kwPass = run => !S.kw.length || S.kw.every(f => (S.meta.get(run) || []).some(([k, v]) => kwSame(k, f.k) && kwSame(v, f.v)));
+function toggleKw(k, v){
+  if (kwActive(k, v)) S.kw = S.kw.filter(f => !(kwSame(f.k, k) && kwSame(f.v, v)));
+  else S.kw = [...S.kw.filter(f => !kwSame(f.k, k)), {k, v}];   // a new value for the same key replaces the old one
+  render();
+}
+function renderKwInfo(){
+  const el = $('#kwInfo'); el.textContent = '';
+  if (!S.kw.length) return;
+  el.insertAdjacentHTML('beforeend', '<span class="hint" style="margin:0">Only runs with</span>');
+  for (const f of S.kw){
+    const b = document.createElement('button'); b.className = 'kwchip';
+    b.textContent = `${f.k} = ${f.v}  ✕`; b.title = 'Remove this filter';
+    b.onclick = () => toggleKw(f.k, f.v); el.appendChild(b);
+  }
+}
+const vis = kind => S.items[kind].filter(n => !S.hidden[kind].has(n) && (kind !== 'run' || kwPass(n)));
+function setHidden(kind, names, hide){ for (const n of names) hide ? S.hidden[kind].add(n) : S.hidden[kind].delete(n); }
+function changed(){ saveHidden(); render(); }
+
+function lastNum(n){ const m = String(n).match(/(\d+)(?!.*\d)/); return m ? +m[1] : null; }
+const ciKey = s => String(s).trim().toLowerCase();
+// find a run-info entry by key: exact, nested "a.key", then key prefix, then key substring ("laser" finds "Laser Power")
+function metaEntry(run, k){
+  const m = S.meta.get(run); k = ciKey(k); if (!m || !k) return null;
+  return m.find(([kk]) => ciKey(kk) === k) || m.find(([kk]) => ciKey(kk).endsWith('.' + k)) ||
+         m.find(([kk]) => ciKey(kk).startsWith(k)) || m.find(([kk]) => ciKey(kk).includes(k)) || null;
+}
+function metaGet(run, k){ const e = metaEntry(run, k); return e ? e[1] : null; }
+const fmtHit = e => e ? `${e[0]}: ${e[1]}` : '';
+/* Search terms are comma-separated; an item matches if ANY term matches.
+   Each term gives {test(name), hit(name)}; hit = the run-info line that matched, shown in the sidebar list. */
+function textTerm(lt, withMeta){
+  const metaHit = n => withMeta ? (S.meta.get(n) || []).find(([k, v]) => `${k}: ${v}`.toLowerCase().includes(lt) || `${k}:${v}`.toLowerCase().includes(lt)) : null;
+  const stackHit = n => withMeta && stacksOf(n).find(s => (s.name || '').toLowerCase().includes(lt));
+  return {
+    test: n => n.toLowerCase().includes(lt) || !!metaHit(n) || stackHit(n),
+    hit: n => n.toLowerCase().includes(lt) ? '' : metaHit(n) ? fmtHit(metaHit(n)) : stackHit(n) ? 'stack: ' + stackLabel(stackHit(n)) : ''
+  };
+}
+function parseTerms(q, kind){
+  q = (q || '').trim(); if (!q) return null;
+  const withMeta = kind === 'run';
+  return q.split(',').map(t => t.trim()).filter(Boolean).map(t => {
+    let m;
+    if ((m = /^\/(.+)\/(i?)$/.exec(t))){
+      let re; try { re = new RegExp(m[1], 'i'); } catch { return {test: () => false, hit: () => ''}; }
+      const metaHit = n => withMeta ? (S.meta.get(n) || []).find(([k, v]) => re.test(v) || re.test(`${k}: ${v}`)) : null;
+      return {test: n => re.test(n) || !!metaHit(n), hit: n => re.test(n) ? '' : fmtHit(metaHit(n))};
+    }
+    if ((m = /^(\d+)\s*-\s*(\d+)$/.exec(t))){
+      const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]);
+      return {test: n => { const k = lastNum(n); return k != null && k >= a && k <= b; }, hit: () => ''};
+    }
+    if (/^\d+$/.test(t)){ const a = +t; return {test: n => lastNum(n) === a, hit: () => ''}; }
+    if (withMeta && (m = /^([^=<>:]+?)\s*(=|<|>|:)\s*(.+)$/.exec(t))){
+      const [, k, op, val] = m, num = parseFloat(val), lv = val.trim().toLowerCase();
+      if (ciKey(k) === 'stack'){
+        const test = n => {
+          const ss = stacksOf(n); if (!ss.length) return lv === 'none';
+          return lv === 'any' || ss.some(s => { const nm = (s.name || '').trim().toLowerCase();
+            return s.id.toLowerCase() === lv || String(stackNum(s)) === lv || stackLabel(s).toLowerCase() === lv ||
+              (op === ':' ? nm.includes(lv) : nm === lv); });
+        };
+        return {test, hit: n => stacksOf(n).length ? 'stack: ' + stacksOf(n).map(stackLabel).join(', ') : ''};
+      }
+      const kv = n => {
+        const v = metaGet(n, k); if (v == null) return false;
+        const lvv = v.trim().toLowerCase(), x = parseFloat(v);
+        if (op === ':') return lvv.includes(lv);
+        if (op === '=') return lvv === lv || (!isNaN(num) && !isNaN(x) && x === num && /^[\d.+-]/.test(v.trim()));
+        if (isNaN(x) || isNaN(num)) return false;
+        return op === '<' ? x < num : x > num;
+      };
+      // "a:b" that isn't a key/value pair (e.g. a time like 12:30) still works as plain text
+      const plain = op === ':' ? textTerm(t.toLowerCase(), true) : null;
+      return {test: n => kv(n) || (plain ? plain.test(n) : false),
+              hit: n => kv(n) ? fmtHit(metaEntry(n, k)) : plain ? plain.hit(n) : ''};
+    }
+    return textTerm(t.toLowerCase(), withMeta);
+  });
+}
+function matcher(q, kind){ const terms = parseTerms(q, kind); return terms ? n => terms.some(t => t.test(n)) : null; }
+
+/* ---------- grid ---------- */
+const io = new IntersectionObserver(entries => {
+  for (const en of entries){
+    if (!en.isIntersecting) continue;
+    const img = en.target; io.unobserve(img);
+    const e = S.cells.get(key(img.dataset.run, img.dataset.fig)); if (!e) continue;
+    img.onload = () => { const a = img.naturalWidth + '/' + img.naturalHeight; aspect.set(e.path, a); img.style.aspectRatio = a; };
+    img.src = urlFor(e);
+  }
+}, {root: $('#gridWrap'), rootMargin: '800px'});
+
+function urlFor(e){
+  const sig = e.file.lastModified + ':' + e.file.size;
+  if (e.file.url) return e.file.url + (e.file.url.includes('?') ? '&' : '?') + 'v=' + e.file.lastModified;   // served folder: load directly
+  const c = urlCache.get(e.path);
+  if (c && c.sig === sig && c.file === e.file) return c.url;
+  if (c) URL.revokeObjectURL(c.url);
+  const url = URL.createObjectURL(e.file);
+  urlCache.set(e.path, {sig, url, file: e.file});
+  return url;
+}
+
+function headCell(kind, name, cls){
+  const th = document.createElement('th');
+  th.className = cls; th.dataset.kind = kind; th.dataset.name = name;
+  const isRun = kind === 'run';
+  th.innerHTML = `<div class="hc">` +
+    `<span class="lbl" style="--n:${Math.max(3, name.length)}" title="${esc(name)}${isRun ? ' (click to select, shift-click for a range)' : ''}">${esc(name)}</span><span class="acts">` +
+    (isRun ? `<button data-a="stack" title="Choose which stacks this run belongs to">⊕</button>` : '') +
+    `<button data-a="solo" title="Show only this ${KIND[kind]} (click again to show all)">◎</button>` +
+    `<button data-a="hide" title="Hide this ${KIND[kind]} ${kind === 'fig' ? 'for all runs' : 'for all figures'}">✕</button></span></div>` +
+    (isRun ? metaHTML(name) : '');
+  if (isRun) paintHead(th, name);
+  return th;
+}
+
+function render(){
+  io.disconnect();
+  const t = $('#grid'); t.textContent = '';
+  $('#empty').hidden = S.files.length > 0;
+  renderSide('fig'); renderSide('run'); updateHiddenInfo(); setStatus(statusText()); renderStacks();
+  if (!S.files.length) return;
+  computeMetaModes();
+  const rk = cfg.transpose ? 'fig' : 'run', ck = cfg.transpose ? 'run' : 'fig';
+  const rows = vis(rk), cols = vis(ck);
+  const hr = t.createTHead().insertRow();
+  const corner = document.createElement('th'); corner.className = 'corner rowhead';
+  corner.innerHTML = `<div class="hc" style="width:150px">rows: ${rk === 'run' ? 'runs' : 'figures'} · columns: ${ck === 'run' ? 'runs' : 'figures'}</div>`;
+  hr.appendChild(corner);
+  for (const c of cols) hr.appendChild(headCell(ck, c, 'colhead'));
+  const tb = t.createTBody(), frag = document.createDocumentFragment();
+  for (const r of rows){
+    const tr = document.createElement('tr');
+    tr.appendChild(headCell(rk, r, 'rowhead'));
+    for (const c of cols){
+      const run = rk === 'run' ? r : c, fig = rk === 'run' ? c : r;
+      const td = document.createElement('td');
+      td.dataset.run = run; paintCell(td, run);
+      const e = S.cells.get(key(run, fig));
+      if (e){
+        const img = document.createElement('img');
+        img.dataset.run = run; img.dataset.fig = fig; img.alt = fig; img.decoding = 'async';
+        img.title = `${run} · ${fig}\nClick: enlarge · Ctrl-click: select run · Shift-click: select figure`;
+        if (S.figSel.has(key(run, fig))) td.classList.add('fsel');
+        const a = aspect.get(e.path); if (a) img.style.aspectRatio = a;
+        td.appendChild(img); io.observe(img);
+      } else { td.className = 'missing'; td.innerHTML = '<div>—</div>'; }
+      tr.appendChild(td);
+    }
+    frag.appendChild(tr);
+  }
+  tb.appendChild(frag);
+  updateCompact();
+  renderTab();
+}
+
+/* ---------- transposed column headers: fit run info to the column width ----------
+   Widths are measured with a canvas (fast, no reflow). Per key, across all shown runs:
+   'full' if "key: value" fits on one line, else 'value' (key hidden for all runs) if the value fits, else 'hidden'.
+   Compact header (icons on line 1, run name on line 2, run info hidden) when the name and icons don't fit side by side. */
+S.metaMode = new Map();
+let measureCtx, fontV = '', fontPill = '', fontName = '', actsW = 0;
+function textW(t, font){
+  if (measureCtx === undefined) measureCtx = document.createElement('canvas').getContext?.('2d') || null;
+  if (!measureCtx) return String(t).length * 6.5;     // fallback estimate
+  measureCtx.font = font; return measureCtx.measureText(String(t)).width;
+}
+function loadFonts(){
+  if (fontV) return;
+  const probe = document.createElement('div'); probe.className = 'meta';
+  probe.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0';
+  probe.innerHTML = '<span class="v">x</span><button class="sval">x</button>';
+  document.body.appendChild(probe);
+  const f = el => { const c = getComputedStyle(el); return `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; };
+  fontV = f(probe.querySelector('.v')); fontPill = f(probe.querySelector('.sval'));
+  const b = getComputedStyle(document.body); fontName = `600 ${b.fontSize} ${b.fontFamily}`;
+  probe.remove();
+}
+function computeMetaModes(){
+  const modes = new Map();
+  if (cfg.transpose && S.items.run.length){
+    loadFonts();
+    const w = cfg.size - 2, keyW = new Map(), valW = new Map();
+    const up = (m, k, x) => { if (x > (m.get(k) || 0)) m.set(k, x); };
+    for (const r of vis('run')){
+      const sts = stacksOf(r);
+      if (sts.length){
+        up(keyW, '__stack', textW(sts.length > 1 ? 'stacks:' : 'stack:', fontV));
+        up(valW, '__stack', sts.reduce((a, st) => a + textW(stackLabel(st), fontPill) + 14, 0) + 3 * (sts.length - 1));
+      }
+      if (cfg.showMeta) for (const [k, v] of shownMeta(r)){ up(keyW, k, textW(k + ':', fontV)); up(valW, k, textW(v, fontV)); }
+    }
+    // keys shown as "key: value" share one key column; drop keys to value-only until every full line fits
+    const full = new Set(keyW.keys());
+    for (;;){
+      const keyCol = Math.max(0, ...[...full].map(k => keyW.get(k)));
+      const bad = [...full].filter(k => keyCol + 8 + valW.get(k) > w);
+      if (!bad.length) break;
+      bad.sort((a, b) => (keyW.get(b) + valW.get(b)) - (keyW.get(a) + valW.get(a)));
+      full.delete(bad[0]);
+    }
+    for (const k of keyW.keys()) modes.set(k, full.has(k) ? 'full' : valW.get(k) <= w ? 'value' : 'hidden');
+  }
+  const changed = JSON.stringify([...modes]) !== JSON.stringify([...S.metaMode]);
+  S.metaMode = modes;
+  return changed;
+}
+function updateCompact(){
+  const t = $('#grid');
+  if (!cfg.transpose){ t.classList.remove('compact'); return; }
+  loadFonts();
+  if (!t.classList.contains('compact')){
+    const a = t.querySelector('thead th.colhead[data-kind=run] .acts'); if (a && a.offsetWidth) actsW = a.offsetWidth;
+  }
+  const nameW = Math.max(0, ...vis('run').map(r => textW(r, fontName)));
+  t.classList.toggle('compact', nameW + (actsW || 76) + 6 > cfg.size);
+}
+// on resize: recompute key modes, repaint run headers if they changed, then re-check compact
+function refitHeaders(){
+  if (computeMetaModes()) document.querySelectorAll('#grid th[data-kind=run]').forEach(th => paintHead(th, th.dataset.name));
+  updateCompact();
+}
+let compactRaf = 0;
+const scheduleCompact = () => { cancelAnimationFrame(compactRaf); compactRaf = requestAnimationFrame(refitHeaders); };
+
+$('#grid').addEventListener('click', ev => {
+  const kw = ev.target.closest('.kw');
+  if (kw){ toggleKw(kw.dataset.k, kw.dataset.v); return; }
+  const sv = ev.target.closest('.sval');
+  const b = ev.target.closest('button[data-a]');
+  if (sv || (b && b.dataset.a === 'stack')){ toggleStackMenu((sv || b).closest('th').dataset.name, sv || b); return; }
+  const rh = ev.target.closest('th[data-kind=run]');
+  if (rh && !b){
+    // clicking a run's header cell selects it; shift-click selects a range
+    const run = rh.dataset.name, on = !S.sel.has(run), list = vis('run');
+    const a = list.indexOf(lastSel), i = list.indexOf(run);
+    if (ev.shiftKey && a >= 0 && i >= 0) setSel(list.slice(Math.min(a, i), Math.max(a, i) + 1), S.sel.has(lastSel));
+    else setSel([run], on);
+    lastSel = run;
+    if (S.sel.size && $('#stacks').hidden) setBar('stacks', true);
+    return;
+  }
+  if (b){
+    const th = b.closest('th'), kind = th.dataset.kind, name = th.dataset.name;
+    if (b.dataset.a === 'hide') S.hidden[kind].add(name);
+    else {
+      const v = vis(kind);
+      if (v.length === 1 && v[0] === name) S.hidden[kind].clear();
+      else S.hidden[kind] = new Set(S.items[kind].filter(n => n !== name));
+    }
+    return changed();
+  }
+  const img = ev.target.closest('img');
+  if (!img) return;
+  if (ev.ctrlKey || ev.metaKey){          // Ctrl-click a figure: select / unselect its run
+    const run = img.dataset.run; setSel([run], !S.sel.has(run)); lastSel = run;
+    if (S.sel.size && $('#stacks').hidden) setBar('stacks', true);
+    return;
+  }
+  if (ev.shiftKey){ toggleFigSel(img); return; }   // Shift-click: add / remove this figure from the figure selection
+  openLB(img.dataset.run, img.dataset.fig);
+});
+
+/* ---------- sidebar ---------- */
+const lastClick = {run: null, fig: null};
+function shownInList(kind){
+  const sec = $(`aside section[data-kind=${kind}]`);
+  const m = matcher(sec.querySelector('.q').value, kind);
+  return S.items[kind].filter(n => !m || m(n));
+}
+function renderSide(kind){
+  const sec = $(`aside section[data-kind=${kind}]`), list = sec.querySelector('.list');
+  const st = list.scrollTop;
+  const terms = parseTerms(sec.querySelector('.q').value, kind);
+  list.textContent = '';
+  const frag = document.createDocumentFragment();
+  const shown = terms ? S.items[kind].filter(n => terms.some(t => t.test(n))) : S.items[kind];
+  shown.forEach((n, i) => {
+    const off = S.hidden[kind].has(n);
+    const lab = document.createElement('label');
+    if (off) lab.className = 'off';
+    lab.dataset.name = n; lab.dataset.i = i;
+    const sts = kind === 'run' ? stacksOf(n) : [];
+    const hit = terms ? (terms.find(t => t.test(n))?.hit(n) || '') : '';
+    lab.innerHTML = `<input type="checkbox" ${off ? '' : 'checked'}>` +
+      sts.map(st => `<span class="swatch" style="background:${stackColor(st).mid};margin:3px -4px 0 0" title="${esc(stackLabel(st))}"></span>`).join('') +
+      `<span class="nm" title="${esc(n)}">${esc(n)}</span>` +
+      (hit ? `<span class="hit" title="matched: ${esc(hit)}">${esc(hit)}</span>` : '');
+    frag.appendChild(lab);
+  });
+  list.appendChild(frag); list.scrollTop = st;
+  sec.querySelector('.count').textContent = !S.items[kind].length ? '' :
+    `${terms ? shown.length + ' match · ' : ''}${vis(kind).length} / ${S.items[kind].length} shown`;
+}
+for (const kind of ['fig', 'run']){
+  const sec = $(`aside section[data-kind=${kind}]`);
+  const qIn = sec.querySelector('.q');
+  // Enter in the search box = "Only matching"; a second Enter (search unchanged) restores what was shown before
+  const eh = document.createElement('div'); eh.className = 'enterHint'; eh.hidden = true; qIn.after(eh);
+  let enterUndo = null;
+  qIn.addEventListener('input', () => { renderSide(kind); enterUndo = null; eh.hidden = true; });
+  qIn.addEventListener('keydown', ev => {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    if (enterUndo && enterUndo.q === qIn.value){
+      S.hidden[kind] = enterUndo.prev; enterUndo = null;
+      eh.textContent = 'Undone: previous selection restored'; eh.hidden = false;
+      changed(); return;
+    }
+    if (!qIn.value.trim()) return;
+    enterUndo = {q: qIn.value, prev: new Set(S.hidden[kind])};
+    sec.querySelector('button[data-act=only]').click();
+    eh.textContent = 'Showing only matches · Enter again to undo'; eh.hidden = false;
+  });
+  sec.querySelectorAll('button[data-act]').forEach(b => b.addEventListener('click', () => {
+    const all = S.items[kind], m = shownInList(kind);
+    switch (b.dataset.act){
+      case 'all': S.hidden[kind].clear(); break;
+      case 'none': S.hidden[kind] = new Set(all); break;
+      case 'invert': S.hidden[kind] = new Set(all.filter(n => !S.hidden[kind].has(n))); break;
+      case 'only': { const keep = new Set(m); S.hidden[kind] = new Set(all.filter(n => !keep.has(n))); break; }
+      case 'show': setHidden(kind, m, false); break;
+      case 'hide': setHidden(kind, m, true); break;
+    }
+    changed();
+  }));
+  sec.querySelector('.list').addEventListener('click', ev => {
+    const lab = ev.target.closest('label'); if (!lab) return;
+    ev.preventDefault();
+    const name = lab.dataset.name, i = +lab.dataset.i;
+    if (ev.altKey){ S.hidden[kind] = new Set(S.items[kind].filter(n => n !== name)); lastClick[kind] = i; return changed(); }
+    const hide = !S.hidden[kind].has(name);
+    if (ev.shiftKey && lastClick[kind] != null){
+      const shown = shownInList(kind), [a, b] = [lastClick[kind], i].sort((x, y) => x - y);
+      setHidden(kind, shown.slice(a, b + 1), hide);
+    } else setHidden(kind, [name], hide);
+    lastClick[kind] = i;
+    changed();
+  });
+}
+
+/* ---------- status ---------- */
+function statusText(){
+  if (!S.files.length) return S.rootName ? `${S.rootName}: no images found` : 'No folder loaded';
+  let s = `${S.rootName}: ${S.items.run.length} runs × ${S.items.fig.length} figures · ${S.cells.size} images`;
+  if (S.unparsed.length) s += ` · ${S.unparsed.length} unrecognized`;
+  return s;
+}
+function setStatus(s){
+  const el = $('#status'); el.textContent = s;
+  const un = S.unparsed.length ? '\n\nUnrecognized files (see the ? tab):\n' + S.unparsed.slice(0, 20).join('\n') : '';
+  const L = S.layout, lay = L && S.files.length ? `\n\nLayout: runs in ${L.runs || '(top folder)'}` + (L.runPattern ? ` (${L.runPattern})` : '') + (L.stacksDirs.length || L.stackFolders.length ? `; stacks: ${[...L.stacksDirs, ...L.stackFolders].join(', ')}` : '') + (L.overDirs.length ? `; overview: ${L.overDirs.join(', ')}` : '') : '';
+  el.title = s + lay + un;
+  el.dataset.full = s;
+  fitStatus();
+}
+/* keep the general menu on one line: if the status text would wrap (e.g. next to the tabs), abbreviate it step by step */
+function statusForms(full){
+  if (full !== statusText() || !S.files.length) return [full];       // other messages (scanning…) are left as they are
+  const r = S.items.run.length, f = S.items.fig.length, c = S.cells.size, u = S.unparsed.length;
+  return [full, `${r} runs × ${f} fig · ${c} img${u ? ` · ${u} unrec.` : ''}`, `${c} img`];
+}
+function fitStatus(){
+  const el = $('#status'), hdr = $('header'); if (!el || !el.dataset.full) return;
+  const forms = statusForms(el.dataset.full);
+  el.textContent = forms[0];
+  if (hdr.hidden) return;
+  const first = hdr.querySelector('#openBtn');
+  const wrapped = () => el.offsetTop >= first.offsetTop + first.offsetHeight - 2;   // status starts below the first row of buttons
+  for (let i = 1; i < forms.length && wrapped(); i++) el.textContent = forms.at(i);
+}
+window.addEventListener('resize', () => { clearTimeout(fitStatus.t); fitStatus.t = setTimeout(fitStatus, 80); });
+function updateHiddenInfo(){
+  const r = S.items.run.filter(n => S.hidden.run.has(n)).length, f = S.items.fig.length - vis('fig').length;
+  renderKwInfo();
+  const parts = []; if (f) parts.push(`${f} figure${f > 1 ? 's' : ''}`); if (r) parts.push(`${r} run${r > 1 ? 's' : ''}`);
+  $('#hiddenInfo').textContent = parts.length ? 'Hidden: ' + parts.join(', ') : '';
+  $('#showAllBtn').hidden = !parts.length && !S.kw.length;
+  renderViews();
+}
+$('#showAllBtn').onclick = () => { S.hidden.run.clear(); S.hidden.fig.clear(); S.kw = []; changed(); };
+
+/* ---------- lightbox ---------- */
+let cur = null;
+function openLB(run, fig){ gl = null; cur = {run, fig}; $('#lb').hidden = false; showLB(); }
+function showLB(){
+  const e = S.cells.get(key(cur.run, cur.fig));
+  const sts = stacksOf(cur.run), tg = getStack(ST.target);
+  $('#lbTitle').textContent = `${cur.run}  ·  ${cur.fig}` + (e ? '' : '  (missing)') + (sts.length ? `   [${sts.map(stackLabel).join('] [')}]` : '') +
+    (tg ? `      target: ${stackLabel(tg)} (S)` : '');
+  $('#lbMeta').textContent = shownMeta(cur.run).map(([k, v]) => `${k}: ${v}`).join('   ·   ');
+  const img = $('#lbImg');
+  if (e){ img.src = urlFor(e); img.style.visibility = 'visible'; } else { img.removeAttribute('src'); img.style.visibility = 'hidden'; }
+}
+function step(kind, d){
+  const list = vis(kind); if (!list.length) return closeLB();
+  let i = list.indexOf(cur[kind]);
+  i = i < 0 ? 0 : (i + d + list.length) % list.length;
+  cur[kind] = list[i]; showLB();
+}
+function closeLB(){ $('#lb').hidden = true; cur = null; gl = null; }
+function hideCur(kind){
+  const list = vis(kind), i = list.indexOf(cur[kind]);
+  S.hidden[kind].add(cur[kind]); changed();
+  const rest = vis(kind); if (!rest.length) return closeLB();
+  cur[kind] = rest[Math.min(Math.max(i, 0), rest.length - 1)]; showLB();
+}
+$('#lb').addEventListener('click', ev => {
+  const a = ev.target.closest('[data-lb]')?.dataset.lb;
+  if (!cur && gl && (a === 'prev' || a === 'next')){ stepGL(a === 'prev' ? -1 : 1); return; }
+  if (!cur && a && a !== 'close'){ return; }
+  if (a === 'close' || ev.target.classList.contains('lbbody')) closeLB();
+  else if (a === 'prev') step('fig', -1);
+  else if (a === 'next') step('fig', 1);
+  else if (a === 'hidefig') hideCur('fig');
+  else if (a === 'hiderun') hideCur('run');
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && $('#lb').hidden && cfg.tab === 'stacks' && S.openFolder != null && !ev.target.closest?.('input, select, textarea')){ closeFolder(); return; }
+  if (!$('#lb').hidden && !cur && gl){
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp'){ ev.preventDefault(); stepGL(-1); }
+    else if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown'){ ev.preventDefault(); stepGL(1); }
+    else if (ev.key === 'Escape') closeLB();
+    return;
+  }
+  if ($('#lb').hidden || !cur) return;
+  const k = {ArrowLeft: ['fig', -1], ArrowRight: ['fig', 1], ArrowUp: ['run', -1], ArrowDown: ['run', 1]}[ev.key];
+  if (k){ ev.preventDefault(); step(...k); }
+  else if (ev.key === 'Escape') closeLB();
+  else if ((ev.key === 's' || ev.key === 'S') && !ev.ctrlKey && !ev.metaKey){
+    const tg = getStack(ST.target); if (!tg) return;
+    stacksOf(cur.run).includes(tg) ? removeFrom([cur.run], tg) : addTo([cur.run], tg); showLB();
+  }
+});
+
+/* ---------- toolbar ---------- */
+$('#openBtn').onclick = async () => {
+  if (window.showDirectoryPicker){
+    try { await useDir(await window.showDirectoryPicker({id: 'xgrid', mode: 'read'})); }
+    catch (e){ if (e.name !== 'AbortError') { setStatus('Could not open folder: ' + e.message); } }
+  } else $('#dirInput').click();
+};
+$('#dirInput').onchange = async ev => {
+  const fl = [...ev.target.files]; ev.target.value = '';
+  if (!fl.length) return;
+  const newRoot = fl[0].webkitRelativePath.split('/')[0];
+  if (newRoot !== S.rootName){ S.rootName = newRoot; loadHidden(); }
+  S.source = 'input'; S.dir = null; S.sig = ''; S.ssig = '';
+  const rel = f => f.webkitRelativePath.split('/').slice(1).join('/') || f.name;
+  const listed = fl.filter(f => !f.webkitRelativePath.split('/').some(p => p.startsWith('.')));
+  const kf = keepFilter(listed.map(rel)), kept = listed.filter(f => kf.ok(rel(f)));
+  const files = kept.filter(f => IMG.test(f.name) || JSON_RE.test(f.name)).map(f => ({path: rel(f), file: f}));
+  files.skipped = kept.filter(f => !(IMG.test(f.name) || JSON_RE.test(f.name))).map(rel);
+  files.ignored = kf.ignored;
+  await ingest(files); render();
+  $('#rescanBtn').disabled = false; $('#rescanBtn').title = 'Pick the folder again to pick up new figures';
+  $('#auto').checked = false; $('#auto').disabled = true; setAuto();
+};
+$('#rescanBtn').onclick = () => rescan(false);
+$('#auto').onchange = setAuto;
+$('#autoSec').value = cfg.autoSec;
+$('#autoSec').onchange = () => { cfg.autoSec = +$('#autoSec').value || 10; saveCfg(); setAuto(); };
+
+$('#size').value = cfg.size;
+document.documentElement.style.setProperty('--w', cfg.size + 'px');
+$('#size').oninput = () => { cfg.size = +$('#size').value; document.documentElement.style.setProperty('--w', cfg.size + 'px'); scheduleCompact(); };
+$('#size').onchange = saveCfg;
+// double-click: pick the figure width at which all shown columns fit the page width without horizontal scrolling
+function setSize(px){ cfg.size = px; $('#size').value = px; document.documentElement.style.setProperty('--w', px + 'px'); refitHeaders(); }
+function fitWidth(){
+  const wrap = $('#gridWrap'), table = $('#grid'), cols = table.querySelectorAll('thead th.colhead').length;
+  if (!cols) return;
+  const min = +$('#size').min, max = +$('#size').max;
+  const rowHead = table.querySelector('thead th.corner')?.offsetWidth || 0;
+  const perCellExtra = 7;   // 2 x 3px padding + 1px border per cell
+  setSize(Math.max(min, Math.min(max, Math.floor((wrap.clientWidth - rowHead - cols * perCellExtra - 2) / cols))));
+  // the row-header column can reflow after resizing; nudge down until nothing overflows
+  for (let i = 0; i < 5 && table.offsetWidth > wrap.clientWidth && cfg.size > min; i++)
+    setSize(Math.max(min, cfg.size - Math.ceil((table.offsetWidth - wrap.clientWidth) / cols)));
+  saveCfg();
+}
+$('#size').closest('label').addEventListener('dblclick', () => { getSelection()?.removeAllRanges(); if (!fitStackScreen()) fitWidth(); });
+// Stacks tab with a stack selected (or a folder open): largest figure size at which it fits on the screen
+function fitStackScreen(){
+  if (cfg.tab === 'runs') return false;
+  if (cfg.tab !== 'stacks') return true;           // Overview / help: nothing to fit
+  const view = $('#stackView');
+  const sel = S.openFolder != null ? view.querySelector('.sf-wrap') : S.focusStack ? view.querySelector(`.sv-stack[data-stack="${S.focusStack}"]`) : null;
+  const target = sel || view;                      // no stack selected: fit the one-row cards to the page width only
+  const imgs = [...target.querySelectorAll('img')];
+  imgs.forEach(i => { i.loading = 'eager'; });
+  const ready = Promise.race([Promise.all(imgs.map(i => i.complete && i.naturalWidth ? null : i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 4000))]);
+  ready.then(() => {
+    const root = document.documentElement.style, min = +$('#size').min, max = +$('#size').max;
+    const fits = () => {
+      const top = S.openFolder != null ? target.offsetTop : 8;
+      if (sel && target.offsetHeight > view.clientHeight - top - 12) return false;
+      if (target.scrollWidth > target.clientWidth + 1) return false;
+      return [...target.querySelectorAll('.sv-body, .fr-strip')].every(x => x.scrollWidth <= x.clientWidth + 1);
+    };
+    let lo = min, hi = max;
+    while (hi - lo > 2){ const mid = Math.floor((lo + hi) / 2); root.setProperty('--w', mid + 'px'); if (fits()) lo = mid; else hi = mid; }
+    setSize(lo); saveCfg();
+    if (S.openFolder != null) view.scrollTop = 0; else if (sel) target.scrollIntoView({block: 'start'});
+  });
+  return true;
+}
+$('#transpose').checked = cfg.transpose;
+$('#transpose').onchange = () => { cfg.transpose = $('#transpose').checked; saveCfg(); render(); };
+
+$('#regex').value = cfg.regex; $('#swap').checked = cfg.swap;
+$('#regex').oninput = preview; $('#swap').onchange = preview;
+function preview(){
+  const tmp = {regex: $('#regex').value.trim(), swap: $('#swap').checked};
+  let re = null;
+  if (tmp.regex){ try { re = new RegExp(tmp.regex); } catch (e){ $('#preview').innerHTML = `<span style="color:#c00">Invalid regex: ${esc(e.message)}</span>`; return; } }
+  if (!S.files.length){ $('#preview').innerHTML = '<i>Open a folder to preview how files are parsed.</i>'; return; }
+  const sample = [...S.files].sort((a, b) => coll.compare(a.path, b.path));
+  const pick = sample.filter((_, i) => i % Math.max(1, Math.floor(sample.length / 10)) === 0).slice(0, 10);
+  let bad = 0; for (const f of S.files) if (!parse(f.path, re)) bad++;
+  $('#preview').innerHTML = `<table><tr><th>path</th><th>run</th><th>figure</th></tr>` + pick.map(f => {
+    const r = parse(f.path, re); let run = r?.run, fig = r?.fig; if (r && tmp.swap) [run, fig] = [fig, run];
+    return `<tr><td>${esc(f.path)}</td><td>${r ? esc(run) : '<span style="color:#c00">✗</span>'}</td><td>${r ? esc(fig) : ''}</td></tr>`;
+  }).join('') + `</table><div class="hint">${S.files.length - bad} of ${S.files.length} files recognized</div>`;
+}
+$('#applyParse').onclick = async () => {
+  cfg.regex = $('#regex').value.trim(); cfg.swap = $('#swap').checked; saveCfg();
+  reparse(); await loadMeta(); render(); preview();
+};
+$('#showMeta').checked = cfg.showMeta;
+// sidebar width: drag the grip on its right edge; double-click resets
+(() => {
+  const aside = document.querySelector('main > aside'), grip = $('#asideGrip');
+  const setW = w => { w = Math.round(Math.min(Math.max(w, 160), Math.min(700, innerWidth - 200))); aside.style.width = w + 'px'; return w; };
+  if (cfg.asideW) setW(cfg.asideW);
+  grip.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); grip.setPointerCapture(ev.pointerId); grip.classList.add('drag'); document.body.classList.add('resizing');
+    const x0 = ev.clientX, w0 = aside.offsetWidth;
+    const mv = e => { cfg.asideW = setW(w0 + e.clientX - x0); };
+    const up = () => { grip.removeEventListener('pointermove', mv); grip.classList.remove('drag'); document.body.classList.remove('resizing'); saveCfg(); };
+    grip.addEventListener('pointermove', mv); grip.addEventListener('pointerup', up, {once: true}); grip.addEventListener('pointercancel', up, {once: true});
+  });
+  grip.addEventListener('dblclick', () => { aside.style.width = ''; delete cfg.asideW; saveCfg(); });
+})();
+$('#showMeta').onchange = () => { cfg.showMeta = $('#showMeta').checked; saveCfg(); render(); };
+
+/* ---------- saved selections ---------- */
+let views = [], editing = -1;
+S.lastView = null;
+const vKey = () => 'xgrid:views:' + S.rootName;
+function loadViews(){ views = (S.rootName && load(vKey())) || []; editing = -1; $('#viewEd').hidden = true; renderViews(); }
+function saveViews(){ if (S.rootName) save(vKey(), views); }
+// mode 'hide': store hidden list, anything new is shown. mode 'show': store visible list, anything new is hidden.
+function snap(kind, mode){
+  mode = mode || (vis(kind).length < S.items[kind].length / 2 ? 'show' : 'hide');
+  return {mode, list: mode === 'hide' ? S.items[kind].filter(n => S.hidden[kind].has(n)) : vis(kind)};
+}
+function viewHidden(v, kind){
+  const s = v[kind];
+  if (s.mode === 'rule'){ const m = matcher(s.query || '', kind); return new Set(m ? S.items[kind].filter(n => !m(n)) : []); }
+  const set = new Set(s.list);
+  return new Set(S.items[kind].filter(n => s.mode === 'hide' ? set.has(n) : !set.has(n)));
+}
+function isActive(v){
+  return ['run', 'fig'].every(kind => {
+    const h = viewHidden(v, kind), cur = S.items[kind].filter(n => S.hidden[kind].has(n));
+    return h.size === cur.length && cur.every(n => h.has(n));
+  });
+}
+function applyView(v){
+  S.kw = [];
+  for (const kind of ['run', 'fig']){
+    const keepHidden = [...S.hidden[kind]].filter(n => !S.items[kind].includes(n));
+    S.hidden[kind] = new Set([...viewHidden(v, kind), ...(v[kind].mode === 'hide' ? v[kind].list : keepHidden)]);
+  }
+  S.lastView = v; changed();
+}
+// after a rescan, new runs/figures follow the "new items" rule of the last selection used
+function applyNewItemRule(prev){
+  const v = S.lastView; if (!v || !views.includes(v)) return;
+  let any = false;
+  for (const kind of ['run', 'fig']){
+    const s = v[kind]; if (s.mode === 'hide') continue;
+    const m = s.mode === 'rule' ? matcher(s.query || '', kind) : null;
+    const keep = s.mode === 'show' ? new Set(s.list) : null;
+    for (const n of S.items[kind]){
+      if (prev[kind].has(n)) continue;
+      if (keep ? !keep.has(n) : (m && !m(n))){ S.hidden[kind].add(n); any = true; }
+    }
+  }
+  if (any) saveHidden();
+}
+function summary(v){
+  const r = S.items.run.length - viewHidden(v, 'run').size, f = S.items.fig.length - viewHidden(v, 'fig').size;
+  return `${r}/${S.items.run.length} runs${v.run.mode === 'rule' ? ` (rule: ${v.run.query})` : ''}, ${f}/${S.items.fig.length} figures`;
+}
+function renderViews(){
+  const box = $('#viewChips'); box.textContent = '';
+  views.forEach((v, i) => {
+    const c = document.createElement('span');
+    c.className = 'chip' + (S.items.run.length && isActive(v) ? ' active' : '');
+    c.innerHTML = `<button class="ap" title="${esc(summary(v))}${i < 9 ? ' · key ' + (i + 1) : ''}">${i < 9 ? `<span class="num">${i + 1}</span>` : ''}${esc(v.name)}</button><button class="ed" title="Edit, overwrite or delete">⋯</button>`;
+    c.querySelector('.ap').onclick = () => applyView(v);
+    c.querySelector('.ed').onclick = () => openEd(i);
+    box.appendChild(c);
+  });
+  $('#saveView').disabled = !S.rootName;
+  $('#clearViews').hidden = !views.length;
+  $('#viewsHint').textContent = views.length ? '' : (S.rootName ? 'Set up a selection, then save it under a label' : '');
+  if (editing >= 0 && views[editing]) $('#edSummary').textContent = 'Currently shows ' + summary(views[editing]);
+  const act = S.items.run.length && views.find(isActive);
+  $('#dockSel').title = `Saved selections${views.length ? ` (${views.length})` : ''}${act ? ': ' + act.name : ''}`;
+}
+
+/* menu bars: General (header), Selections, Stacks; each toggled by its icon at the top left */
+const barEl = which => which === 'general' ? $('header') : $('#' + which);
+function setBar(which, open){
+  const ed = $(which === 'general' ? '#settings' : which === 'views' ? '#viewEd' : '#stackEd');
+  barEl(which).hidden = !open;
+  if (!open){ ed.hidden = true; if (which === 'views') editing = -1; else if (which === 'stacks') ST.editing = null; }
+  cfg[which + 'Open'] = open; saveCfg();
+  renderViews(); renderStacks(); updateDock();
+}
+function updateDock(){
+  const g = !$('header').hidden, v = !$('#views').hidden, st = !$('#stacks').hidden;
+  $('#dockGen').classList.toggle('open', g);
+  $('#dockSel').classList.toggle('open', v);
+  $('#dockStk').classList.toggle('open', st);
+  $('#dockFs').classList.toggle('open', !!document.fullscreenElement || S.hostMode === 'max');
+  $('#dockHost').classList.toggle('open', S.hostMode === 'sidebar');
+  $('#top').classList.toggle('none', !g && !v && !st);
+  document.body.classList.toggle('topnone', !g && !v && !st);
+  // indent the first open bar so its contents start right of the icons; keep the last bar clear of the tabs
+  const dock = $('#dock'), shownBars = [...$('#bars').children].filter(el => !el.hidden), first = shownBars[0], last = shownBars.at(-1);
+  [...$('#bars').children].forEach(el => { el.classList.toggle('firstbar', el === first); el.classList.toggle('lastbar', el === last); });
+  const tabsEl = $('#tabs'); if (tabsEl && tabsEl.offsetWidth) document.documentElement.style.setProperty('--tabsW', tabsEl.offsetWidth + 'px');
+  fitStatus();
+  if (dock.offsetWidth){ const r = document.documentElement.style; r.setProperty('--dockW', dock.offsetWidth + 'px'); r.setProperty('--dockH', dock.offsetHeight + 'px'); }
+}
+function toggleFullscreen(){
+  if (hostChain().length){        // embedded in a same-origin page: let our frame cover the window, then ask the top page for full screen
+    if (S.hostMode === 'max'){ setHostMode(cfg.hostSidebar ? 'sidebar' : 'none'); if (top.document.fullscreenElement) top.document.exitFullscreen?.(); }
+    else { setHostMode('max'); top.document.documentElement.requestFullscreen?.().catch(() => {}); }
+    return;
+  }
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.().catch(e => setStatus('Full screen not available: ' + e.message));
+}
+$('#dockGen').onclick = () => setBar('general', $('header').hidden);
+$('#dockSel').onclick = () => setBar('views', $('#views').hidden);
+$('#dockStk').onclick = () => setBar('stacks', $('#stacks').hidden);
+$('#dockFs').onclick = toggleFullscreen;
+document.addEventListener('fullscreenchange', () => { updateDock(); scheduleCompact(); });
+$('#grid').addEventListener('mousedown', ev => { if ((ev.shiftKey || ev.ctrlKey || ev.metaKey) && ev.target.closest('th[data-kind=run], td img')) ev.preventDefault(); });
+const runQuery = () => $('aside section[data-kind=run] .q').value.trim();
+$('#saveView').onclick = () => {
+  $('#saveForm').hidden = false; $('#saveView').hidden = true; $('#viewName').value = '';
+  const q = runQuery();
+  $('#ruleWrap').hidden = !q; $('#ruleQ').textContent = q;
+  // pre-tick "rule" when the runs shown are exactly the ones the filter matches
+  $('#asRule').checked = !!q && isActive({run: {mode: 'rule', query: q}, fig: {mode: 'hide', list: [...S.hidden.fig]}});
+  $('#viewName').focus();
+};
+function closeSave(){ $('#saveForm').hidden = true; $('#saveView').hidden = false; }
+function doSave(){
+  const name = $('#viewName').value.trim(); if (!name) return $('#viewName').focus();
+  const q = runQuery();
+  const v = {name, run: q && $('#asRule').checked ? {mode: 'rule', query: q} : snap('run'), fig: snap('fig')};
+  const i = views.findIndex(x => x.name === name);
+  if (i >= 0 && !confirm(`Replace the existing selection “${name}”?`)) return;
+  if (i >= 0) views[i] = v; else views.push(v);
+  S.lastView = v; saveViews(); closeSave(); renderViews();
+}
+$('#saveViewOk').onclick = doSave;
+$('#saveViewCancel').onclick = closeSave;
+$('#viewName').addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); else if (e.key === 'Escape') closeSave(); });
+$('#clearViews').onclick = () => {
+  if (!confirm(`Delete all ${views.length} saved selections for “${S.rootName}”?`)) return;
+  views = []; S.lastView = null; editing = -1; $('#viewEd').hidden = true; saveViews(); renderViews();
+};
+function openEd(i){
+  editing = i; const v = views[i];
+  $('#viewEd').hidden = false; $('#edName').value = v.name;
+  $('#edRunMode').value = v.run.mode; $('#edFigMode').value = v.fig.mode;
+  $('#edQuery').value = v.run.query || ''; $('#edQuery').hidden = v.run.mode !== 'rule';
+  renderViews(); $('#edName').focus();
+}
+$('#edQuery').oninput = () => {
+  const v = edV(); if (!v || v.run.mode !== 'rule') return;
+  v.run.query = $('#edQuery').value.trim(); saveViews(); renderViews();
+};
+const edV = () => views[editing];
+$('#edName').oninput = () => { if (!edV()) return; edV().name = $('#edName').value.trim() || 'untitled'; saveViews(); renderViews(); };
+for (const [id, kind] of [['#edRunMode', 'run'], ['#edFigMode', 'fig']])
+  $(id).onchange = () => {
+    const v = edV(); if (!v) return;
+    const h = viewHidden(v, kind), mode = $(id).value;
+    if (mode === 'rule'){
+      v[kind] = {mode, query: v[kind].query || runQuery() || ''};
+      $('#edQuery').value = v[kind].query;
+    } else
+      v[kind] = {mode, list: mode === 'hide' ? [...h, ...(v[kind].mode === 'hide' ? v[kind].list.filter(n => !S.items[kind].includes(n)) : [])]
+                                             : S.items[kind].filter(n => !h.has(n))};
+    if (kind === 'run') $('#edQuery').hidden = mode !== 'rule';
+    saveViews(); renderViews();
+  };
+$('#edOverwrite').onclick = () => {
+  const v = edV(); if (!v) return;
+  if (v.run.mode === 'rule' && runQuery()){ v.run.query = runQuery(); $('#edQuery').value = v.run.query; }
+  else if (v.run.mode === 'rule'){ v.run = snap('run'); $('#edRunMode').value = v.run.mode; $('#edQuery').hidden = true; }
+  else v.run = snap('run', v.run.mode);
+  v.fig = snap('fig', v.fig.mode); S.lastView = v; saveViews(); renderViews();
+};
+$('#edDelete').onclick = () => {
+  const v = edV(); if (!v || !confirm(`Delete “${v.name}”?`)) return;
+  views.splice(editing, 1); if (S.lastView === v) S.lastView = null;
+  editing = -1; $('#viewEd').hidden = true; saveViews(); renderViews();
+};
+function moveEd(d){
+  const j = editing + d; if (editing < 0 || j < 0 || j >= views.length) return;
+  [views[editing], views[j]] = [views[j], views[editing]]; editing = j; saveViews(); renderViews();
+}
+$('#edLeft').onclick = () => moveEd(-1);
+$('#edRight').onclick = () => moveEd(1);
+$('#edDone').onclick = () => { editing = -1; $('#viewEd').hidden = true; renderViews(); };
+document.addEventListener('keydown', ev => {
+  if (!$('#lb').hidden || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target.closest?.('input, select, textarea')) return;
+  if (/^[1-9]$/.test(ev.key) && views[+ev.key - 1]) applyView(views[+ev.key - 1]);
+});
+
+/* ---------- stacks ----------
+   A stack = named group of runs, saved as stacks/stackNN.json in the data folder.
+   A run can belong to several stacks. Unsaved edits are also kept in localStorage. */
+const ST = { list: [], deleted: [], target: null, editing: null, timer: null, writing: false, again: false, error: '', bad: [] };
+let runStack = new Map(), lastSel = null;   // run -> [stacks]
+const stacksOf = run => runStack.get(run) || [];
+const sKey = () => 'xgrid:stacks:' + S.rootName;
+const OWN_KEYS = new Set(['stack', 'name', 'comments', 'comment', 'analysis', 'runs', 'n_runs', 'folder', 'created', 'modified', 'run_info', 'figures']);
+const getStack = id => ST.list.find(s => s.id === id) || null;
+const stackNum = st => +((/\d+/.exec(st.id) || [0])[0]);
+// short label shown everywhere: stack number, plus "_name" if it has one (stack02 named lxt1-2ps -> 2_lxt1-2ps)
+const stackLabel = st => st.name ? `${stackNum(st)}_${st.name}` : String(stackNum(st));
+function stackColor(st){
+  const h = Math.round((stackNum(st) * 137.508 + 195) % 360);
+  return {bg: `hsl(${h} 70% 91%)`, stripe: `hsl(${h} 65% 84%)`, mid: `hsl(${h} 55% 60%)`, dk: `hsl(${h} 50% 30%)`};
+}
+function rebuildRunStack(){
+  runStack = new Map();
+  for (const st of ST.list) for (const r of st.runs){ if (!runStack.has(r)) runStack.set(r, []); runStack.get(r).push(st); }
+}
+function persistLocal(){ if (S.rootName) save(sKey(), {list: ST.list, deleted: ST.deleted, target: ST.target}); }
+function resetStacks(){
+  const l = (S.rootName && load(sKey())) || {};
+  ST.list = l.list || []; ST.deleted = l.deleted || []; ST.target = l.target || null;
+  ST.editing = null; ST.error = ''; ST.bad = []; $('#stackEd').hidden = true;
+  S.sel = new Set(); lastSel = null; rebuildRunStack();
+  if (S.figSel){ S.figSel.clear(); updateFigBar(); }
+}
+function parseStack(id, path, d, lm){
+  const runs = (Array.isArray(d.runs) ? d.runs : String(d.runs ?? '').split(/[,;\s]+/)).map(s => String(s).trim()).filter(Boolean);
+  return { id, path, name: String(d.name ?? ''), comments: String(d.comments ?? d.comment ?? ''), analysis: String(d.analysis ?? ''), runs: [...new Set(runs)],
+    created: d.created || null, modified: d.modified || null,
+    extra: Object.fromEntries(Object.entries(d).filter(([k]) => !OWN_KEYS.has(k))),
+    dirty: false, ver: 0, fileLM: lm, savedAt: null };
+}
+async function loadStacks(files){
+  const out = new Map(); ST.bad = [];
+  for (const f of files){
+    const id = f.path.split('/').pop().replace(/\.json$/i, '').toLowerCase();
+    if (ST.deleted.includes(id) || out.has(id)) continue;
+    try { out.set(id, parseStack(id, f.path, JSON.parse(await f.file.text()), f.file.lastModified)); }
+    catch { ST.bad.push(f.path); }
+  }
+  // keep our in-memory version if it has unsaved edits, or if we wrote it ourselves after the file on disk was last changed
+  for (const m of ST.list){
+    const fs = out.get(m.id);
+    if (m.dirty || (fs && m.savedAt && fs.fileLM <= m.savedAt)) out.set(m.id, m);
+  }
+  ST.list = [...out.values()].sort((a, b) => coll.compare(a.id, b.id));
+  rebuildRunStack(); persistLocal();
+}
+function stackJSON(st){
+  const runs = [...st.runs].sort(coll.compare);
+  return {
+    stack: st.id, name: st.name, comments: st.comments, analysis: st.analysis || '',
+    runs: runs.join(', '), n_runs: runs.length,
+    folder: S.rootName, created: st.created, modified: st.modified,
+    run_info: Object.fromEntries(runs.map(r => [r, Object.fromEntries(shownMeta(r))])),
+    figures: Object.fromEntries(runs.map(r => [r, S.items.fig.map(f => S.cells.get(key(r, f))?.path).filter(Boolean)])),
+    ...st.extra
+  };
+}
+
+/* writing files (Chrome/Edge: File System Access API, needs "edit" permission once per session) */
+async function writableRoot(interactive){
+  if (S.source !== 'handle' || !S.dir || !S.dir.queryPermission) return null;
+  try {
+    let p = await S.dir.queryPermission({mode: 'readwrite'});
+    if (p !== 'granted' && interactive) p = await S.dir.requestPermission({mode: 'readwrite'});
+    return p === 'granted' ? S.dir : null;
+  } catch { return null; }
+}
+async function dirFor(root, path, create){
+  const parts = path.split('/'), name = parts.pop(); let d = root;
+  for (const p of parts) d = await d.getDirectoryHandle(p, {create});
+  return [d, name];
+}
+async function writeStack(root, st){
+  const ver = st.ver, path = st.path || `${stacksHome()}${st.id}.json`;
+  const [d, name] = await dirFor(root, path, true);
+  const w = await (await d.getFileHandle(name, {create: true})).createWritable();
+  await w.write(JSON.stringify(stackJSON(st), null, 2) + '\n'); await w.close();
+  st.path = path; st.savedAt = Date.now();
+  if (st.ver === ver) st.dirty = false;
+}
+async function saveStacks(interactive){
+  if (ST.writing){ ST.again = true; return; }
+  if (!ST.list.some(s => s.dirty)) return updateStackStatus();
+  const root = await writableRoot(interactive);
+  if (!root) return updateStackStatus();
+  ST.writing = true; updateStackStatus();
+  try { for (const st of ST.list.filter(s => s.dirty)) await writeStack(root, st); ST.error = ''; }
+  catch (e){ ST.error = 'could not save: ' + e.message; }
+  finally {
+    ST.writing = false; persistLocal(); renderStacks();
+    if (ST.again){ ST.again = false; saveStacks(false); }
+  }
+}
+function touch(st){
+  st.dirty = true; st.ver = (st.ver || 0) + 1; st.modified = new Date().toISOString();
+  persistLocal(); clearTimeout(ST.timer); ST.timer = setTimeout(() => saveStacks(false), 800);
+}
+function download(st){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(stackJSON(st), null, 2) + '\n'], {type: 'application/json'}));
+  a.download = st.id + '.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* membership */
+function nextStackId(){
+  const nums = [...ST.list.map(stackNum), ...ST.deleted.map(d => +((/\d+/.exec(d) || [0])[0]))];
+  return 'stack' + String(Math.max(0, ...nums) + 1).padStart(2, '0');
+}
+function changeMembership(runs, st, add){   // add=false with st=null removes the runs from every stack
+  const touched = new Set();
+  for (const r of runs){
+    if (add){ if (!st.runs.includes(r)){ st.runs.push(r); touched.add(st); } }
+    else for (const o of (st ? [st] : ST.list)) if (o.runs.includes(r)){ o.runs = o.runs.filter(x => x !== r); touched.add(o); }
+  }
+  touched.forEach(touch); rebuildRunStack();
+  runs.forEach(decorRun); renderSide('run'); renderStacks();
+  if (ST.editing) fillStackEd();
+}
+const addTo = (runs, st) => changeMembership(runs, st, true);
+const removeFrom = (runs, st) => changeMembership(runs, st, false);
+function newStack(runs){
+  const now = new Date().toISOString();
+  const st = {id: nextStackId(), name: '', comments: '', analysis: '', runs: [], created: now, modified: now, extra: {}, dirty: true, ver: 0, path: null, savedAt: null};
+  ST.list.push(st); ST.list.sort((a, b) => coll.compare(a.id, b.id));
+  ST.target = st.id;
+  addTo(runs, st); touch(st);
+  saveStacks(true);                  // first save asks the browser for permission to write into the folder
+  openStackEd(st.id); $('#seName').focus();
+}
+/* per-run stack menu (opened from ⊕ or a stack label): tick the stacks the run belongs to */
+function toggleStackMenu(run, anchor){
+  const m = $('#smenu');
+  if (!m.hidden && m.dataset.run === run) return closeStackMenu();
+  m.dataset.run = run; fillStackMenu(); m.hidden = false;
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.max(4, Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)) + 'px';
+}
+function closeStackMenu(){ $('#smenu').hidden = true; }
+function fillStackMenu(){
+  const m = $('#smenu'), run = m.dataset.run, mine = stacksOf(run);
+  m.innerHTML = `<div class="smh">Stacks for <b>${esc(run)}</b></div>` +
+    (ST.list.length ? '' : '<div class="hint" style="padding:2px 6px">No stacks yet</div>') +
+    ST.list.map(st => `<label data-id="${esc(st.id)}"><input type="checkbox" ${mine.includes(st) ? 'checked' : ''}>` +
+      `<span class="swatch" style="background:${stackColor(st).mid}"></span>${esc(stackLabel(st))} <span class="hint" style="margin:0">(${st.runs.length})</span></label>`).join('') +
+    `<button class="smnew">+ New stack with this run</button>`;
+}
+$('#smenu').addEventListener('change', ev => {
+  const l = ev.target.closest('label'), st = l && getStack(l.dataset.id), run = $('#smenu').dataset.run; if (!st) return;
+  ev.target.checked ? addTo([run], st) : removeFrom([run], st);
+  fillStackMenu();
+});
+$('#smenu').addEventListener('click', ev => {
+  if (!ev.target.closest('.smnew')) return;
+  const run = $('#smenu').dataset.run; closeStackMenu(); newStack([run]);
+});
+document.addEventListener('mousedown', ev => {
+  if (!$('#smenu').hidden && !ev.target.closest('#smenu, .sval, button[data-a=stack]')) closeStackMenu();
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeStackMenu(); });
+$('#gridWrap').addEventListener('scroll', closeStackMenu);
+function setSel(runs, on){
+  for (const r of runs) on ? S.sel.add(r) : S.sel.delete(r);
+  runs.forEach(decorRun); renderStacks(); updateDock();
+}
+
+/* painting rows */
+const q = s => String(s).replace(/["\\]/g, '\\$&');
+// one stack: solid tint; several stacks: diagonal stripes alternating through the stacks' colors
+function stackBg(sts){
+  if (!sts.length) return '';
+  if (sts.length === 1) return stackColor(sts[0]).bg;
+  const w = 9;
+  return `repeating-linear-gradient(45deg, ${sts.map((s, i) => `${stackColor(s).stripe} ${i * w}px ${(i + 1) * w}px`).join(', ')})`;
+}
+function paintCell(td, run){ td.style.background = stackBg(stacksOf(run)); }
+function paintHead(th, run){
+  th.style.background = stackBg(stacksOf(run));
+  th.classList.toggle('sel', S.sel.has(run));
+  const m = th.querySelector('.meta'); if (m) m.innerHTML = metaInner(run);
+}
+function decorRun(run){
+  document.querySelectorAll(`#grid td[data-run="${q(run)}"]`).forEach(td => paintCell(td, run));
+  document.querySelectorAll(`#grid th[data-kind=run][data-name="${q(run)}"]`).forEach(th => paintHead(th, run));
+}
+function refreshStacksUI(){
+  document.querySelectorAll('#grid td[data-run]').forEach(td => paintCell(td, td.dataset.run));
+  document.querySelectorAll('#grid th[data-kind=run]').forEach(th => paintHead(th, th.dataset.name));
+  renderSide('run'); renderStacks();
+  if (ST.editing) fillStackEd();
+  if (cfg.tab !== 'runs') renderTab();
+}
+
+/* stacks bar */
+function renderStacks(){
+  const box = $('#stackChips'); box.textContent = '';
+  for (const st of ST.list){
+    const c = stackColor(st), isT = ST.target === st.id;
+    const chip = document.createElement('span');
+    chip.className = 'chip' + (isT ? ' active' : '');
+    chip.style.borderColor = isT ? c.dk : c.mid; if (isT) chip.style.boxShadow = `0 0 0 1px ${c.dk}`;
+    chip.innerHTML = `<button class="ap" title="${esc(stackLabel(st))} (${st.runs.length} runs)${st.comments ? '\n' + esc(st.comments) : ''}${st.analysis ? '\nAnalysis: ' + esc(st.analysis) : ''}\n\nClick to ${isT ? 'stop using it as' : 'make it'} the target stack">` +
+      `<span class="swatch" style="background:${c.mid}"></span>${esc(stackLabel(st))} <span class="num">(${st.runs.length})</span>${st.dirty ? ' •' : ''}</button>` +
+      `<button class="ed" title="Edit name, runs and comments">⋯</button>`;
+    chip.querySelector('.ap').onclick = () => { ST.target = isT ? null : st.id; persistLocal(); renderStacks(); };
+    chip.querySelector('.ed').onclick = () => openStackEd(st.id);
+    box.appendChild(chip);
+  }
+  const n = S.sel.size, tg = getStack(ST.target);
+  $('#newStack').textContent = n ? `+ New stack from ${n} selected` : '+ New stack';
+  $('#newStack').disabled = $('#selShown').disabled = !S.items.run.length;
+  $('#selBar').hidden = !n;
+  $('#selCount').textContent = `${n} run${n > 1 ? 's' : ''} selected`;
+  $('#selToTarget').textContent = tg ? `Add to ${stackLabel(tg)}` : 'Add to target (pick a stack first)';
+  $('#selToTarget').disabled = !tg;
+  $('#selRemove').textContent = tg ? `Remove from ${stackLabel(tg)}` : 'Remove from target';
+  $('#selRemove').disabled = !tg;
+  $('#stacksHint').textContent = !S.items.run.length ? '' : !ST.list.length
+    ? 'Click run names in the grid to select them (shift-click for a range), then create a stack'
+    : (n ? '' : 'Click a stack to make it the target · click a run\u2019s stack label or ⊕ to choose its stacks');
+  updateStackStatus();
+  const dirty = ST.list.some(s => s.dirty);
+  $('#dockStk').title = `Stacks${ST.list.length ? ` (${ST.list.length})` : ''}${n ? ` · ${n} runs selected` : ''}${dirty ? ' · unsaved changes' : ''}`;
+  $('#dockStk').classList.toggle('dirty', dirty);
+}
+function updateStackStatus(){
+  const el = $('#stackStatus'), b = $('#stackSave');
+  const dirty = ST.list.filter(s => s.dirty).length;
+  b.hidden = true; b.className = ''; el.textContent = '';
+  if (!S.rootName || (!ST.list.length && !ST.bad.length)) return;
+  if (ST.writing) el.textContent = 'Saving…';
+  else if (S.source === 'handle' && S.dir?.queryPermission){
+    if (dirty){ el.textContent = `${dirty} stack${dirty > 1 ? 's' : ''} not saved to the folder yet`; b.hidden = false; b.textContent = 'Save stacks to folder'; b.className = 'dirty'; }
+    else if (ST.list.length) el.textContent = '✓ saved to folder as stacks/stackNN.json';
+  } else if (ST.list.length){
+    el.textContent = 'This browser can\u2019t write to the folder: stacks are kept in the browser. Download them and put them in a stacks/ folder.';
+    b.hidden = false; b.textContent = 'Download stack files';
+  }
+  if (ST.error) el.textContent += ' · ⚠ ' + ST.error;
+  if (ST.bad.length) el.textContent += ' · ⚠ unreadable: ' + ST.bad.join(', ');
+}
+$('#stackSave').onclick = () => S.source === 'handle' ? saveStacks(true) : ST.list.forEach(download);
+$('#newStack').onclick = () => { const runs = S.items.run.filter(r => S.sel.has(r)); S.sel.clear(); newStack(runs); };
+$('#selShown').onclick = () => setSel(vis('run'), true);
+$('#selClear').onclick = () => { const r = [...S.sel]; S.sel.clear(); r.forEach(decorRun); renderStacks(); };
+$('#selToTarget').onclick = () => { const tg = getStack(ST.target); if (!tg) return; const r = [...S.sel]; S.sel.clear(); addTo(r, tg); };
+$('#selRemove').onclick = () => { const tg = getStack(ST.target); if (!tg) return; const r = [...S.sel]; S.sel.clear(); removeFrom(r, tg); };
+$('#selRemoveAll').onclick = () => { if (!confirm(`Remove ${S.sel.size} run(s) from every stack?`)) return; const r = [...S.sel]; S.sel.clear(); removeFrom(r, null); };
+
+/* stack editor */
+function openStackEd(id){ if ($('#stacks').hidden) setBar('stacks', true); ST.editing = id; $('#stackEd').hidden = false; fillStackEd(); }
+function fillStackEd(){
+  const st = getStack(ST.editing); if (!st){ $('#stackEd').hidden = true; ST.editing = null; return; }
+  $('#seSwatch').style.background = stackColor(st).mid;
+  $('#seId').textContent = (st.path || `${stacksHome()}${st.id}.json`) + (st.dirty ? ' (unsaved)' : '');
+  if (document.activeElement !== $('#seName')) $('#seName').value = st.name;
+  if (document.activeElement !== $('#seComments')) $('#seComments').value = st.comments;
+  if (document.activeElement !== $('#seAnalysis')) $('#seAnalysis').value = st.analysis || '';
+  if (document.activeElement !== $('#seRuns')) $('#seRuns').value = [...st.runs].sort(coll.compare).join(', ');
+}
+const edS = () => getStack(ST.editing);
+$('#seName').oninput = () => { const st = edS(); if (!st) return; st.name = $('#seName').value; touch(st); st.runs.forEach(decorRun); renderStacks(); fillStackEd(); };
+$('#seComments').oninput = () => { const st = edS(); if (!st) return; st.comments = $('#seComments').value; touch(st); renderStacks(); fillStackEd(); };
+$('#seAnalysis').oninput = () => { const st = edS(); if (!st) return; st.analysis = $('#seAnalysis').value; touch(st); renderStacks(); fillStackEd(); };
+$('#seRuns').onchange = () => {
+  const st = edS(); if (!st) return;
+  const want = [...new Set($('#seRuns').value.split(/[,;\s]+/).map(s => s.trim()).filter(Boolean))];
+  const removed = st.runs.filter(r => !want.includes(r));
+  if (removed.length){ st.runs = st.runs.filter(r => want.includes(r)); touch(st); }
+  addTo(want, st); removed.forEach(decorRun); rebuildRunStack(); renderSide('run'); renderStacks();
+  $('#seRuns').blur(); fillStackEd();
+};
+$('#seShow').onclick = () => { const st = edS(); if (!st) return; S.kw = []; const m = new Set(st.runs); S.hidden.run = new Set(S.items.run.filter(r => !m.has(r))); changed(); };
+$('#seSelect').onclick = () => { const st = edS(); if (!st) return; const old = [...S.sel]; S.sel = new Set(st.runs.filter(r => S.items.run.includes(r))); [...old, ...S.sel].forEach(decorRun); renderStacks(); };
+$('#seDownload').onclick = () => { const st = edS(); if (st) download(st); };
+$('#seDone').onclick = () => { ST.editing = null; $('#stackEd').hidden = true; };
+// delete stacks (and their files when the browser can write to the folder); returns false if cancelled by a permission refusal
+async function deleteStacks(list){
+  const withFile = list.filter(st => st.path);
+  let root = null;
+  if (withFile.length && S.source === 'handle' && S.dir?.queryPermission){
+    root = await writableRoot(true);
+    if (!root){ alert('The browser did not allow changes to the folder, so nothing was deleted.'); return false; }
+  }
+  const manual = [];
+  for (const st of list){
+    if (st.path && root){
+      try { const [d, name] = await dirFor(root, st.path, false); await d.removeEntry(name); }
+      catch (e){ if (e.name !== 'NotFoundError'){ alert(`Could not delete ${st.path}: ${e.message}`); continue; } }
+    } else if (st.path){ ST.deleted.push(st.id); manual.push(st.path); }
+    ST.list = ST.list.filter(s => s !== st);
+    if (ST.target === st.id) ST.target = null;
+    if (ST.editing === st.id){ ST.editing = null; $('#stackEd').hidden = true; }
+  }
+  if (manual.length) alert(`The browser can't change the folder, so these stacks are only hidden here. To delete them for good, delete:\n${manual.join('\n')}`);
+  rebuildRunStack(); persistLocal();
+  list.forEach(st => st.runs.forEach(decorRun)); renderSide('run'); renderStacks();
+  return true;
+}
+$('#seDelete').onclick = async () => {
+  const st = edS(); if (!st) return;
+  if (!confirm(`Delete ${stackLabel(st)}?` + (st.path && S.source === 'handle' && S.dir?.queryPermission ? `\n\nThis also deletes ${st.path} from the folder.` : ''))) return;
+  await deleteStacks([st]);
+};
+
+/* ---------- figure selection (shift-click) + open as grid in a new tab ---------- */
+S.figSel = new Set();   // keys run\0fig
+function toggleFigSel(img){
+  const k = key(img.dataset.run, img.dataset.fig);
+  S.figSel.has(k) ? S.figSel.delete(k) : S.figSel.add(k);
+  img.closest('td').classList.toggle('fsel', S.figSel.has(k));
+  updateFigBar();
+}
+function clearFigSel(){ S.figSel.clear(); document.querySelectorAll('#grid td.fsel').forEach(td => td.classList.remove('fsel')); updateFigBar(); }
+function updateFigBar(){
+  const n = [...S.figSel].filter(k => S.cells.has(k)).length;
+  $('#figBar').hidden = !n;
+  $('#figCount').textContent = `${n} figure${n === 1 ? '' : 's'} selected`;
+}
+$('#figClear').onclick = clearFigSel;
+$('#figOpen').onclick = openFigGrid;
+const readDataURL = async f => { const b = f.url ? await f.blob() : f; return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); };
+async function openFigGrid(){
+  const cells = [...S.figSel].map(k => { const [run, fig] = k.split('\u0000'); return {run, fig, k, e: S.cells.get(k)}; }).filter(c => c.e);
+  if (!cells.length) return;
+  const win = window.open('', '_blank');   // must open synchronously in the click, or pop-up blockers stop it
+  if (!win){ alert('The browser blocked the new tab. Please allow pop-ups for this page.'); return; }
+  win.document.write('<title>Loading…</title><p style="font:14px system-ui;padding:20px">Loading figures…</p>');
+  // figures are embedded as data URLs, so the new tab works on its own (and can be saved with Ctrl+S)
+  let urls;
+  try { urls = await Promise.all(cells.map(c => readDataURL(c.e.file))); }
+  catch (e){ win.document.body.textContent = 'Could not read the figures: ' + e.message; return; }
+  const src = new Map(cells.map((c, i) => [c.k, urls[i]]));
+  const runs = S.items.run.filter(r => cells.some(c => c.run === r));
+  const figs = S.items.fig.filter(f => cells.some(c => c.fig === f));
+  const runHead = r => {
+    const info = [...stacksOf(r).length ? [['stack', stacksOf(r).map(stackLabel).join(', ')]] : [], ...shownMeta(r)];
+    return `<b>${esc(r)}</b>` + (info.length ? `<div class="meta">${info.map(([k, v]) => `<span class="k">${esc(k)}:</span><span>${esc(v)}</span>`).join('')}</div>` : '');
+  };
+  const img = c => `<img src="${src.get(c.k)}" alt="${esc(c.run)} · ${esc(c.fig)}" title="${esc(c.run)} · ${esc(c.fig)} (click to enlarge)">`;
+  const table = `<table><thead><tr><th></th>${figs.map(f => `<th>${esc(f)}</th>`).join('')}</tr></thead><tbody>` +
+    runs.map(r => `<tr><th class="rh">${runHead(r)}</th>${figs.map(f => { const c = cells.find(x => x.run === r && x.fig === f); return `<td>${c ? img(c) : ''}</td>`; }).join('')}</tr>`).join('') +
+    '</tbody></table>';
+  const ordered = runs.flatMap(r => figs.map(f => cells.find(x => x.run === r && x.fig === f)).filter(Boolean));
+  const flow = `<div class="flow">${ordered.map(c => `<figure>${img(c)}<figcaption><b>${esc(c.run)}</b> · ${esc(c.fig)}</figcaption></figure>`).join('')}</div>`;
+  const title = `${cells.length} figures · ${S.rootName}`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+:root{--w:${Math.max(cfg.size, 260)}px}html{scrollbar-gutter:stable}*{box-sizing:border-box}body{margin:0;font:13px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;color:#1d232b;background:#f4f5f7}
+.bar{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;padding:8px 12px;background:#fff;border-bottom:1px solid #d9dce1;user-select:none;-webkit-user-select:none}
+button{font:inherit;padding:3px 10px;border:1px solid #d9dce1;background:#fff;border-radius:6px;cursor:pointer}button.on{border-color:#2f6fde;color:#2f6fde;background:#eef3fc}
+.wrap{padding:10px;overflow:auto}table{border-collapse:separate;border-spacing:0;background:#fff}
+th,td{border-right:1px solid #d9dce1;border-bottom:1px solid #d9dce1;padding:4px;vertical-align:top;text-align:left}thead th{background:#eef0f3}th.rh{background:#eef0f3;min-width:140px;max-width:300px}
+.meta{display:grid;grid-template-columns:max-content 1fr;column-gap:8px;font-size:11.5px;font-weight:400;margin-top:3px}.meta .k{color:#6a7380}
+img{display:block;width:var(--w);height:auto;cursor:zoom-in;background:#fff}
+.flow{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0;background:#fff;border:1px solid #d9dce1;padding:4px}figcaption{font-size:12px;padding-top:3px}
+#big{position:fixed;inset:0;background:rgba(18,20,24,.93);display:none;align-items:center;justify-content:center;z-index:5;cursor:zoom-out}#big img{width:auto;max-width:96vw;max-height:94vh;cursor:zoom-out}
+</style></head><body>
+<div class="bar"><b>${esc(title)}</b><span>Layout:</span><button id="bt" class="on">Table</button><button id="bf">Flow</button>
+<label title="Double-click to fit all figures in the window">Size <input type="range" id="sz" min="30" max="2000" value="${Math.max(cfg.size, 260)}"></label><button id="fit" title="Fit all figures in the window (same as double-clicking the slider)">⤢</button><span style="color:#6a7380">Click a figure to enlarge · Esc to close</span></div>
+<div class="wrap" id="t">${table}</div><div class="wrap" id="f" style="display:none">${flow}</div><div id="big"><img alt=""></div>
+<script>
+const $=s=>document.querySelector(s);
+$('#bt').onclick=()=>{$('#t').style.display='';$('#f').style.display='none';$('#bt').className='on';$('#bf').className='';};
+$('#bf').onclick=()=>{$('#t').style.display='none';$('#f').style.display='';$('#bf').className='on';$('#bt').className='';};
+function setW(px){document.documentElement.style.setProperty('--w',px+'px');$('#sz').value=px;}
+let raf=0;$('#sz').oninput=e=>{const v=+e.target.value;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>document.documentElement.style.setProperty('--w',v+'px'));};
+/* fit: largest figure width at which the whole grid (table or flow) fits inside the window, found by bisection */
+function fit(){
+  const wrap=$('#t').style.display==='none'?$('#f'):$('#t'), box=wrap.firstElementChild;
+  const availW=wrap.clientWidth-20, availH=innerHeight-$('.bar').offsetHeight-20;
+  const fits=()=>{const r=box.getBoundingClientRect();return r.width<=availW+0.5&&box.scrollHeight<=availH+0.5&&box.scrollWidth<=availW+0.5;};
+  let lo=30,hi=2000;
+  for(let i=0;i<16;i++){const mid=(lo+hi)/2;setW(mid);if(fits())lo=mid;else hi=mid;}
+  setW(Math.floor(lo));
+  for(let i=0;i<40&&!fits()&&+$('#sz').value>30;i++)setW(+$('#sz').value-2);
+}
+$('#sz').addEventListener('dblclick',()=>{getSelection().removeAllRanges();fit();});$('#fit').onclick=fit;
+$('.bar').addEventListener('mousedown',e=>{if(e.detail>1&&!e.target.closest('input'))e.preventDefault();});
+document.addEventListener('click',e=>{const i=e.target.closest('.wrap img');if(i){$('#big img').src=i.src;$('#big').style.display='flex';}else if(e.target.closest('#big'))$('#big').style.display='none';});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#big').style.display='none';});
+<\/script></body></html>`;
+  win.document.open(); win.document.write(html); win.document.close();
+}
+
+/* ---------- reset (keeps the folder, saved selections, stacks and parsing pattern) ---------- */
+function resetView(){
+  S.hidden.run.clear(); S.hidden.fig.clear(); S.kw = []; S.sel.clear(); S.figSel.clear(); lastSel = null; S.lastView = null;
+  document.querySelectorAll('aside .q').forEach(q => { q.value = ''; });
+  document.querySelectorAll('.enterHint').forEach(e => { e.hidden = true; });
+  ST.target = null; persistLocal();
+  cfg.transpose = false; $('#transpose').checked = false;
+  cfg.showMeta = true; $('#showMeta').checked = true;
+  setSize(220); saveCfg();
+  $('#settings').hidden = true; closeStackMenu(); if (!$('#lb').hidden) closeLB();
+  changed(); updateFigBar(); const gw = $('#gridWrap'); gw.scrollTop = 0; gw.scrollLeft = 0;
+}
+function resetSelections(){
+  views = []; editing = -1; S.lastView = null; $('#viewEd').hidden = true; saveViews(); renderViews();
+}
+async function resetStacksAll(){
+  if (!ST.list.length) return true;
+  const files = ST.list.filter(st => st.path).length;
+  if (!confirm(`Delete all ${ST.list.length} stacks?` + (files && S.source === 'handle' && S.dir?.queryPermission ? `\n\nThis also deletes ${files} stack file(s) from the stacks/ folder.` : ''))) return false;
+  return deleteStacks([...ST.list]);
+}
+function openResetDlg(){
+  const nv = views.length, ns = ST.list.length;
+  $('#rsSel').textContent = nv ? `Delete all ${nv} saved selection${nv > 1 ? 's' : ''}` : 'No saved selections';
+  $('#rsStk').textContent = ns ? `Delete all ${ns} stack${ns > 1 ? 's' : ''}` + (S.source === 'handle' && S.dir?.queryPermission ? ' and their files in stacks/' : '') : 'No stacks';
+  $('#resetDlg [data-r=selections]').disabled = !nv;
+  $('#resetDlg [data-r=stacks]').disabled = !ns;
+  $('#resetDlg').hidden = false; $('#resetDlg [data-r=cancel]').focus();
+}
+$('#resetBtn').onclick = openResetDlg;
+$('#resetDlg').addEventListener('click', async ev => {
+  const b = ev.target.closest('button[data-r]');
+  if (!b){ if (ev.target.id === 'resetDlg') $('#resetDlg').hidden = true; return; }
+  const r = b.dataset.r;
+  $('#resetDlg').hidden = true;
+  if (r === 'cancel') return;
+  if (r === 'stacks' || r === 'all'){ if (!(await resetStacksAll())) return; }
+  if (r === 'selections' || r === 'all') resetSelections();
+  if (r === 'view' || r === 'all') resetView();
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#resetDlg').hidden) $('#resetDlg').hidden = true; });
+
+/* ---------- default folder + served folders (Jupyter / web server) ----------
+   A page opened as a local file can't open a folder by its path (browser security), but a page served
+   over http(s) can read folders from the same server. On start-up the page tries DEFAULT_FOLDER:
+   - through the Jupyter Contents API (page opened via Jupyter's /files/... URL): read and write (stacks)
+   - through a web server's directory listing (e.g. python -m http.server): read-only
+   The folder is wrapped in objects that look like the browser's folder handles, so scanning, rescanning,
+   auto-rescan and stack saving work unchanged. Files are only downloaded when shown. */
+// Folder opened automatically when the page is served. Leave empty, or set your own (e.g. '/sdf/data/lcls/ds/xcs/xcsx12345/results/RunNavigator/').
+// A ?folder=<path> parameter in the page address takes precedence, e.g. run_navigator.html?folder=demo/xcs_demo/
+const DEFAULT_FOLDER = '';
+const URL_FOLDER = (() => { try { const f = new URLSearchParams(location.search).get('folder'); return f ? (f.endsWith('/') ? f : f + '/') : ''; } catch { return ''; } })();
+const nfErr = () => { const e = new Error('not found'); e.name = 'NotFoundError'; return e; };
+const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+const joinPath = (a, b) => a ? a + '/' + b : b;
+function remoteFile(url, name, lastModified, size){
+  const get = () => fetch(url, {cache: 'no-store', credentials: 'same-origin'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; });
+  return {name, url, lastModified, size, type: '', text: () => get().then(r => r.text()), blob: () => get().then(r => r.blob())};
+}
+// Jupyter Contents API
+const xsrfToken = () => { const m = document.cookie.match(/(?:^|;\s*)_xsrf=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; };
+function jfetch(base, path, method = 'GET', body = null, query = ''){
+  const headers = {'Content-Type': 'application/json'}, x = xsrfToken(); if (x) headers['X-XSRFToken'] = x;
+  return fetch(base + 'api/contents/' + encPath(path) + query, {method, headers, credentials: 'same-origin', cache: 'no-store', body: body ? JSON.stringify(body) : undefined});
+}
+function jFile(base, c){
+  return { kind: 'file', name: c.name,
+    async getFile(){ return remoteFile(base + 'files/' + encPath(c.path), c.name, Date.parse(c.last_modified) || 0, c.size ?? 0); },
+    async createWritable(){ let buf = ''; return { write: async s => { buf += s; }, close: async () => {
+      const r = await jfetch(base, c.path, 'PUT', {type: 'file', format: 'text', content: buf}); if (!r.ok) throw new Error('save failed (HTTP ' + r.status + ')'); } }; } };
+}
+function jDir(base, path){
+  return { kind: 'directory', remote: true, name: path.split('/').pop() || 'root', label: path,
+    async *values(){
+      const r = await jfetch(base, path); if (!r.ok) throw new Error('HTTP ' + r.status);
+      for (const c of (await r.json()).content || []) yield c.type === 'directory' ? jDir(base, c.path) : jFile(base, c);
+    },
+    async getDirectoryHandle(n, {create} = {}){
+      const p = joinPath(path, n), r = await jfetch(base, p, 'GET', null, '?content=0');
+      if (r.status === 404){ if (!create) throw nfErr(); const m = await jfetch(base, p, 'PUT', {type: 'directory'}); if (!m.ok) throw new Error('mkdir failed (HTTP ' + m.status + ')'); }
+      return jDir(base, p);
+    },
+    async getFileHandle(n){ return jFile(base, {name: n, path: joinPath(path, n), last_modified: null, size: 0}); },
+    async removeEntry(n){ const r = await jfetch(base, joinPath(path, n), 'DELETE'); if (r.status === 404) throw nfErr(); if (!r.ok) throw new Error('HTTP ' + r.status); },
+    async queryPermission(){ return 'granted'; }, async requestPermission(){ return 'granted'; } };
+}
+// plain web server directory listing (read-only)
+function sDir(url, name){
+  return { kind: 'directory', remote: true, readOnly: true, url, label: url,
+    name: name || decodeURIComponent(url.replace(/\/$/, '').split('/').pop()),
+    async *values(){
+      const r = await fetch(url, {cache: 'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const doc = new DOMParser().parseFromString(await r.text(), 'text/html'), seen = new Set();
+      for (const a of doc.querySelectorAll('a[href]')){
+        const href = a.getAttribute('href'); if (!href || /^[?#]/.test(href)) continue;
+        const abs = new URL(href, url).href.split(/[?#]/)[0];
+        if (!abs.startsWith(url) || abs === url || seen.has(abs)) continue;
+        const rest = abs.slice(url.length); if (rest.replace(/\/$/, '').includes('/')) continue;
+        seen.add(abs);
+        const nm = decodeURIComponent(rest.replace(/\/$/, ''));
+        if (rest.endsWith('/')) yield sDir(abs, nm);
+        else yield {kind: 'file', name: nm, getFile: async () => remoteFile(abs, nm, 0, 0)};
+      }
+    } };
+}
+// folder described by a manifest.json (list of files) – works on any web server, no directory listing needed
+function mDir(url, name){
+  const entries = (tree, prefix) => (async function* (){
+    for (const [nm, v] of tree){
+      const path = prefix ? prefix + '/' + nm : nm;
+      if (v instanceof Map) yield {kind: 'directory', name: nm, values: () => entries(v, path)()};
+      else yield {kind: 'file', name: nm, getFile: async () => remoteFile(url + encPath(path), nm, v.mtime, v.size)};
+    }
+  });
+  return { kind: 'directory', remote: true, readOnly: true, url, label: url + 'manifest.json',
+    name: name || decodeURIComponent(url.replace(/\/$/, '').split('/').pop()) || 'figures',
+    async *values(){
+      const r = await fetch(url + 'manifest.json', {cache: 'no-store'}); if (!r.ok) throw new Error('manifest.json: HTTP ' + r.status);
+      const m = await r.json(), tree = new Map();
+      for (const f of (Array.isArray(m) ? m : m.files || [])){
+        const path = typeof f === 'string' ? f : f.path, meta = {mtime: Math.round((+f.mtime || 0) * 1000), size: +f.size || 0};
+        const parts = String(path).split('/').filter(Boolean); let t = tree;
+        parts.slice(0, -1).forEach(p => { if (!(t.get(p) instanceof Map)) t.set(p, new Map()); t = t.get(p); });
+        if (parts.length) t.set(parts[parts.length - 1], meta);
+      }
+      yield* entries(tree, '')();
+    } };
+}
+S.folderLog = [];
+async function findDefaultFolder(){
+  const log = S.folderLog = [];
+  if (!/^https?:$/.test(location.protocol)){ log.push('page opened as a local file (' + location.protocol + '): browsers only let it open folders via "Open folder…"'); return null; }
+  const parts = DEFAULT_FOLDER.split('/').filter(Boolean);
+  const pageDir = new URL('./', location.href).href;
+  const urlDir = URL_FOLDER ? new URL(URL_FOLDER, pageDir).href : '';
+  // 1. Jupyter: page URL like <base>files/<path>; try the default folder (server root unknown, so with leading parts
+  //    stripped) and the figures/ folder next to this page
+  const m = location.pathname.match(/^(.*?\/)(?:files|view|lab\/tree|tree|edit|notebooks|voila\/render)\/(.*)$/);
+  if (m){
+    const here = decodeURIComponent(m[2]).split('/').slice(0, -1).join('/');
+    const rels = [...(URL_FOLDER ? [joinPath(here, URL_FOLDER.replace(/\/$/, ''))] : []), ...parts.map((_, i) => parts.slice(i).join('/')), joinPath(here, 'figures'), here];
+    for (const rel of [...new Set(rels)]){
+      try {
+        const r = await jfetch(m[1], rel, 'GET', null, '?content=0');
+        if (r.ok && (await r.json()).type === 'directory'){ log.push(`Jupyter: ${rel || '(root)'} ✓`); return jDir(m[1], rel); }
+        log.push(`Jupyter: ${rel || '(root)'} → HTTP ${r.status}`);
+      } catch (e){ log.push(`Jupyter: ${rel} → ${e.message}`); }
+    }
+  } else log.push('not opened through Jupyter (address has no /files/ or /lab/tree/)');
+  // 2. web server: figures/ next to this page, this page's folder, then the default path;
+  //    each via manifest.json first, then a directory listing
+  const cands = [...(urlDir ? [urlDir] : []), new URL('figures/', pageDir).href, pageDir,
+                 ...(DEFAULT_FOLDER ? [new URL(DEFAULT_FOLDER, location.href).href] : []),
+                 ...parts.map((_, i) => new URL('/' + parts.slice(i).join('/') + '/', location.href).href)];
+  for (const url of [...new Set(cands)]){
+    try {
+      const r = await fetch(url + 'manifest.json', {cache: 'no-store'});
+      if (r.ok){ try { const j = await r.json(); if (Array.isArray(j) || Array.isArray(j.files)){ log.push(`${url}manifest.json ✓`); return mDir(url); } } catch {} log.push(`${url}manifest.json → not a file list`); }
+      else log.push(`${url}manifest.json → HTTP ${r.status}`);
+    } catch (e){ log.push(`${url}manifest.json → ${e.message}`); }
+    try {
+      const r = await fetch(url, {cache: 'no-store'}), t = r.ok ? await r.text() : '';
+      if (r.ok && /html/i.test(r.headers.get('content-type') || '') && /Index of|Directory listing/i.test(t)){ log.push(`${url} listing ✓`); return sDir(url); }
+      log.push(`${url} → ${r.ok ? 'no directory listing' : 'HTTP ' + r.status}`);
+    } catch (e){ log.push(`${url} → ${e.message}`); }
+  }
+  return null;
+}
+function showFolderLog(){
+  const el = $('#folderDiag'); if (!el) return;
+  el.hidden = !S.folderLog.length || S.files.length > 0;
+  el.querySelector('ul').innerHTML = S.folderLog.map(l => `<li><code>${esc(l)}</code></li>`).join('');
+}
+
+/* ---------- host page (when this viewer is embedded in another page, e.g. the eLog Summaries tab) ----------
+   Browsers only allow changing the surrounding page if it comes from the same server (same origin).
+   ◧ hides whatever sits to the left of the viewer's frame (side panels) and lets the frame use the freed width;
+   ⛶ makes the viewer's frame cover the whole window (and asks for real full screen). Clicking again restores. */
+function hostChain(){                     // frame elements from ours up to the top page, as far as we may access them
+  const out = []; let w = window;
+  try { while (w !== w.parent){ const fe = w.frameElement; if (!fe) break; out.push(fe); w = w.parent; } } catch {}
+  return out;
+}
+const embedded = window !== window.top;
+const hostSaved = [];
+function hostSet(el, props){
+  hostSaved.push({el, css: el.getAttribute('style')});
+  for (const [k, v] of Object.entries(props)) el.style.setProperty(k, v, 'important');
+}
+function hostRestore(){
+  for (const {el, css} of hostSaved.splice(0).reverse()) css == null ? el.removeAttribute('style') : el.setAttribute('style', css);
+}
+function hideHostSidebars(){
+  for (const fe of hostChain()){
+    const doc = fe.ownerDocument, fr = fe.getBoundingClientRect(), h0 = fr.height;
+    if (!fr.width) continue;
+    // anything beside the frame's ancestors that lies completely to its left and overlaps it vertically = side panel
+    for (let p = fe; p && p !== doc.body && p.parentElement; p = p.parentElement)
+      for (const sib of p.parentElement.children){
+        if (sib === p || /^(SCRIPT|STYLE|LINK)$/.test(sib.tagName)) continue;
+        const r = sib.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.right <= fr.left + 4 && r.bottom > fr.top && r.top < fr.bottom) hostSet(sib, {display: 'none'});
+      }
+    // let the frame and its containers take the freed width
+    for (let p = fe; p && p !== doc.body; p = p.parentElement){
+      const par = p.parentElement, cs = doc.defaultView.getComputedStyle(p);
+      const props = {'max-width': 'none', 'margin-left': '0'};
+      if (cs.position === 'fixed' || cs.position === 'absolute') props.left = '0';
+      if (p === fe || (par && p.getBoundingClientRect().width < par.clientWidth - 4)){
+        props.width = '100%';
+        // only grow along a row; in a column layout 'flex' would change the height instead of the width
+        const pcs = par && doc.defaultView.getComputedStyle(par);
+        if (pcs && /flex/.test(pcs.display) && pcs.flexDirection.startsWith('row')) props.flex = '1 1 auto';
+        if (pcs && /grid/.test(pcs.display)) props['grid-column'] = '1 / -1';   // span the column the side panel used
+      }
+      hostSet(p, props);
+    }
+  }
+  fitFrameHeights();
+}
+/* Give each frame exactly the visible height below its top edge, from the top page down, so that neither the
+   host pages nor this page need a scrollbar. If something below the frame (a footer) still makes the host page
+   scroll, shrink the frame by that overflow, as long as shrinking actually helps. */
+function fitFrameHeights(){
+  const MIN = 200;
+  for (const fe of hostChain().reverse()){
+    const doc = fe.ownerDocument, win = doc.defaultView;
+    // viewport height and content height, valid in standards and in old "quirks" pages (no <!DOCTYPE>)
+    const vh = () => win.innerHeight;
+    const contentH = () => Math.max(doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0);
+    let h = Math.max(MIN, Math.floor(vh() - Math.max(0, fe.getBoundingClientRect().top + win.scrollY)));   // top in page coordinates: the page ends up unscrolled
+    hostSet(fe, {height: h + 'px', 'min-height': '0', 'max-height': 'none', flex: '0 0 auto', 'box-sizing': 'border-box'});
+    for (let i = 0; i < 6; i++){
+      const over = contentH() - vh(); if (over <= 0 || h <= MIN) break;
+      const before = contentH(), nh = Math.max(MIN, h - over);
+      fe.style.setProperty('height', nh + 'px', 'important');
+      if (contentH() >= before){ fe.style.setProperty('height', h + 'px', 'important'); break; }   // the overflow isn't caused by us
+      h = nh;
+    }
+    // still overflowing (e.g. a footer below the frame): the frame already ends at the bottom of the window,
+    // so hide the rest of the host page instead of showing a scrollbar
+    if (contentH() - vh() > 0){
+      win.scrollTo(0, 0);
+      hostSet(doc.documentElement, {overflow: 'hidden'}); if (doc.body) hostSet(doc.body, {overflow: 'hidden'});
+    }
+  }
+}
+function maximizeInHost(){
+  for (const fe of hostChain()){
+    hostSet(fe, {position: 'fixed', top: '0', left: '0', right: '0', bottom: '0', width: '100vw', height: '100vh',
+      'max-width': 'none', 'max-height': 'none', margin: '0', border: '0', 'z-index': '2147483646', background: '#fff'});
+    hostSet(fe.ownerDocument.documentElement, {overflow: 'hidden'});
+  }
+}
+let hostObs = null, hostRefit = 0, hostRefits = [];
+function setHostMode(mode){
+  hostObs?.disconnect(); hostObs = null;
+  hostRestore();
+  if (mode === 'sidebar') hideHostSidebars();
+  if (mode === 'max') maximizeInHost();
+  S.hostMode = mode; updateDock(); scheduleCompact();
+  if (mode !== 'none') watchHostFrames();
+}
+function watchHostFrames(){
+  hostObs = new MutationObserver(() => {
+    clearTimeout(hostRefit);
+    hostRefit = setTimeout(() => {
+      const now = Date.now(); hostRefits = hostRefits.filter(t => now - t < 3000); hostRefits.push(now);
+      if (hostRefits.length > 8) return;      // the host keeps fighting back: stop re-applying for a moment
+      if (S.hostMode !== 'none') setHostMode(S.hostMode);
+    }, 80);
+  });
+  for (const fe of hostChain()){
+    hostObs.observe(fe, {attributes: true, attributeFilter: ['style', 'height', 'width', 'class']});
+    hostObs.observe(fe.ownerDocument.documentElement, {attributes: true, attributeFilter: ['style', 'class']});
+  }
+}
+S.hostMode = 'none';
+// keep fitting when the browser window (and with it the host page) is resized
+try { let t; top.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (S.hostMode === 'sidebar') setHostMode('sidebar'); }, 150); }); } catch {}
+$('#dockHost').onclick = () => {
+  setHostMode(S.hostMode === 'sidebar' ? 'none' : 'sidebar');
+  cfg.hostSidebar = S.hostMode === 'sidebar'; saveCfg();
+};
+function initHost(){
+  if (!embedded) return;
+  const b = $('#dockHost'); b.hidden = false; updateDock();
+  if (!hostChain().length){       // embedded, but the surrounding page is on another server
+    b.disabled = true;
+    b.title = 'The page around this viewer comes from another server, so the browser does not allow changing it. Serve the viewer from the same server (e.g. the experiment\'s stats/summary folder) to enable this.';
+    return;
+  }
+  try { top.document.addEventListener('fullscreenchange', () => { if (!top.document.fullscreenElement && S.hostMode === 'max') setHostMode(cfg.hostSidebar ? 'sidebar' : 'none'); updateDock(); }); } catch {}
+  if (cfg.hostSidebar){           // re-apply after the host page has finished its own layout
+    const apply = () => { if (S.hostMode !== 'max') setHostMode('sidebar'); };
+    setTimeout(apply, 300);
+    try { if (window.parent.document.readyState !== 'complete') window.parent.addEventListener('load', () => setTimeout(apply, 100)); } catch {}
+  }
+}
+
+
+/* ---------- tabs: Runs (the grid), Stacks, Overview ---------- */
+cfg.tab = ['runs', 'stacks', 'overview'].includes(cfg.tab) ? cfg.tab : 'runs';   // help is never restored on reload
+function setTab(t){
+  cfg.tab = t; saveCfg();
+  document.querySelectorAll('#tabs .tab').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+  $('#gridWrap').hidden = t !== 'runs';
+  $('#stackView').hidden = t !== 'stacks';
+  $('#overView').hidden = t !== 'overview';
+  $('#helpView').hidden = t !== 'help';
+  document.querySelector('main > aside').hidden = t !== 'runs';   // the sidebar (figure/run filters) belongs to the Runs tab
+  renderTab();
+}
+document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+function renderTab(){
+  if (cfg.tab === 'stacks') renderStackView();
+  else if (cfg.tab === 'overview') renderOverview();
+  else if (cfg.tab === 'help') renderHelp();
+}
+function renderHelp(){
+  const el = $('#helpYours'), L = S.layout;
+  if (!L || !S.files || !S.files.length){ el.innerHTML = '<b>Your folder:</b> no folder open yet.'; return; }
+  const root = esc(S.rootName || 'opened folder') + '/', c = x => `<code>${esc(root + x)}</code>`;
+  const nStackRows = (S.stackFigs || new Map()).size, nOver = (S.overFigs || new Map()).size;
+  el.innerHTML = `<b>Your folder:</b> runs in ${c(L.runs)} (${S.items.run.length} runs${L.runPattern ? `, pattern <code>${esc(L.runPattern)}</code>` : ''}) · ` +
+    `stacks ${L.stacksDirs.length ? L.stacksDirs.map(c).join(', ') : 'folder: none'}${L.stackFolders.length ? ` + ${L.stackFolders.length} stacked-data folder${L.stackFolders.length > 1 ? 's' : ''} next to the runs` : ''} (${nStackRows} row${nStackRows === 1 ? '' : 's'}) · ` +
+    `overview ${L.overDirs.length ? L.overDirs.map(c).join(', ') : 'none'} (${nOver} row${nOver === 1 ? '' : 's'}) · new stacks saved to ${c(stacksHome())}` +
+    unrecognizedText() + ignoredText() +
+    (/^figures$/i.test(S.rootName || '') ? '<br><b>Tip:</b> you opened a folder named <code>figures</code>. Open the experiment folder above it instead (e.g. <code>2610_swissfel/</code>): saved selections, hidden items and stacks are remembered per folder name, so experiments that all open as <code>figures</code> would share them.' : '');
+}
+function ignoredText(){
+  const ig = S.ignored || []; if (!ig.length) return '';
+  const show = ig.slice(0, 8).map(p => `<code>${esc(p)}</code>`).join(', ') + (ig.length > 8 ? ` and ${ig.length - 8} more` : '');
+  return ` · ignored next to <code>figures/</code>: ${show}`;
+}
+// files that end up nowhere: names if fewer than 10, else counts per file type (if fewer than 10 types), else one count
+function unrecognizedText(){
+  const all = [...(S.unparsed || []), ...(S.skipped || [])].sort(coll.compare);
+  if (!all.length) return ' · no unrecognized files';
+  const red = x => ` · <span style="color:#b00020">${x}</span>`;
+  if (all.length < 10) return red('unrecognized: ' + all.map(p => `<code>${esc(p)}</code>`).join(', '));
+  const by = new Map();
+  for (const p of all){ const m = /\.([^./]+)$/.exec(p), t = m ? '.' + m[1].toLowerCase() : '(no extension)'; by.set(t, (by.get(t) || 0) + 1); }
+  if (by.size < 10) return red([...by].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${n} unrecognized ${esc(t)}`).join(', '));
+  return red(`${all.length} unrecognized files`);
+}
+const noFolder = '<p class="note">Open a folder first (☰ → Open folder…).</p>';
+
+function infoLines(run){
+  const m = shownMeta(run); if (!m.length) return '';
+  return '<div class="meta">' + m.map(([k, v]) => `<span class="k">${esc(k)}:</span><span class="v">${esc(v)}</span>`).join('') + '</div>';
+}
+// one row of figures from a folder group; src = 'stacks' | 'overview', group = folder name ('' = top level)
+function figRow(src, group, label, inner){
+  const list = (src === 'stacks' ? S.stackFigs : S.overFigs).get(group) || [];
+  const open = src === 'stacks' ? ` data-folder="${encodeURIComponent(group)}" title="Open this folder full size"` : '';
+  return `<div class="fr${inner ? ' inner' : ''}"><div class="fr-head${open ? ' clk' : ''}"${open}><b>${esc(label)}</b><span>${list.length} figure${list.length === 1 ? '' : 's'}</span>${open ? '<span class="go">⤢ open</span>' : ''}</div><div class="fr-strip">` +
+    list.map((x, i) => `<figure><img data-gsrc="${src}" data-group="${encodeURIComponent(group)}" data-i="${i}" alt="${esc(x.fig)}" title="${esc(x.fig)}" loading="lazy"><figcaption>${esc(x.fig)}</figcaption></figure>`).join('') + '</div></div>';
+}
+function fillGroupImgs(el){
+  el.querySelectorAll('img[data-gsrc]').forEach(img => {
+    const m = img.dataset.gsrc === 'stacks' ? S.stackFigs : S.overFigs;
+    const x = (m.get(decodeURIComponent(img.dataset.group)) || []).at(Number(img.dataset.i));
+    if (x) img.src = urlFor(x.entry);
+  });
+  el.querySelectorAll('img[data-run]').forEach(img => { const e = S.cells.get(key(img.dataset.run, img.dataset.fig)); if (e) img.src = urlFor(e); });
+}
+/* full-size view from the Stacks / Overview tabs: ← → step through the figures of the same stack (or folder row) */
+let gl = null;
+function groupLB(img){
+  const box = img.closest('.sv-folder') || img.closest('.sv-stack') || img.closest('.fr') || img.parentElement;
+  const imgs = [...box.querySelectorAll('img')].filter(x => x.src);
+  gl = {imgs, i: Math.max(0, imgs.indexOf(img)), label: box.querySelector('h3, .fr-head b')?.textContent || ''};
+  cur = null; $('#lb').hidden = false; showGL();
+}
+function looseLB(img){ groupLB(img); }
+function showGL(){
+  const x = gl.imgs[gl.i], pos = gl.imgs.length > 1 ? `   (${gl.i + 1}/${gl.imgs.length}, ← →)` : '';
+  const row = x.closest('.fr')?.querySelector('.fr-head b')?.textContent;
+  $('#lbTitle').textContent = (gl.label ? gl.label + '  ·  ' : '') + (x.dataset.run ? `${x.dataset.run}  ·  ${x.dataset.fig}` : (row && row !== gl.label ? row + '  ·  ' : '') + x.alt) + pos;
+  $('#lbMeta').textContent = x.dataset.run ? shownMeta(x.dataset.run).map(([k, v]) => `${k}: ${v}`).join('   ·   ') : '';
+  const li = $('#lbImg'); li.src = x.src; li.style.visibility = 'visible';
+}
+function stepGL(d){ if (!gl || !gl.imgs.length) return; gl.i = (gl.i + d + gl.imgs.length) % gl.imgs.length; showGL(); }
+function stackForFolder(g){ return ST.list.find(st => st.id === (g || '').toLowerCase()); }
+function closeFolder(){ S.openFolder = null; S.focusStack = null; renderStackView(); }
+function openFolder(g){
+  S.openFolder = g;
+  const st = stackForFolder(g); if (st){ ST.target = st.id; S.focusStack = st.id; persistLocal(); renderStacks(); }
+  renderStackView(); $('#stackView').scrollTop = 0;
+}
+// one stacks folder, full size: its figures wrapped to fill the page, its .json key/value pairs (and the stack's info) on the left
+function renderFolderView(el, g){
+  const list = S.stackFigs.get(g) || [], st = stackForFolder(g), dir = S.stackDirs.get(g) || '', label = g ? g + '/' : 'stacks/ (top level)';
+  const c = st ? stackColor(st) : null, sruns = st ? st.runs.filter(r => S.items.run.includes(r)).sort(coll.compare) : [];
+  let h = `<div class="sf-bar"><button id="sfBack" title="Back to all stacks (Esc)">← All stacks</button><h2>${esc(label)}</h2><span class="sub">${list.length} figure${list.length === 1 ? '' : 's'}</span>` +
+    (st ? `<span class="chip" style="background:${c.bg};color:${c.dk}"><span class="sw" style="width:10px;height:10px;border-radius:3px;background:${c.mid}"></span>${esc(stackLabel(st))}</span>` : '') + '</div>';
+  h += `<div class="sf-wrap"><div class="sf-info" id="sfInfo">` +
+    (st ? `<h4>Stack ${esc(st.id)}</h4><div class="meta">` + [['name', st.name], ['runs', `${sruns.length}: ${sruns.join(', ')}`], ['comments', st.comments], ['analysis', st.analysis]]
+      .filter(([, v]) => v).map(([k, v]) => `<span class="k">${esc(k)}:</span><span class="v">${esc(v)}</span>`).join('') + '</div>' : '') +
+    `<div id="sfJson"><p class="note" style="font-size:12px;margin:6px 0 0">${st ? '' : 'Reading .json files…'}</p></div></div>` +
+    `<div class="sf-figs sv-folder"><h3 hidden>${esc(label)}</h3>` +
+    list.map((x, i) => `<figure><img data-gsrc="stacks" data-group="${encodeURIComponent(g)}" data-i="${i}" alt="${esc(x.fig)}" title="${esc(x.fig)}" loading="lazy"><figcaption>${esc(x.fig)}</figcaption></figure>`).join('') + '</div></div>';
+  el.innerHTML = h; fillGroupImgs(el);
+  // the folder's own .json files (subfolders included; for the top level of stacks/ only the files directly inside)
+  const js = (S.jsons || []).filter(f => dir && f.path.startsWith(dir) && (g || !f.path.slice(dir.length).includes('/'))).sort((a, b) => coll.compare(a.path, b.path));
+  const box = $('#sfJson');
+  if (!js.length){ box.innerHTML = st ? '' : '<p class="note" style="font-size:12px;margin:0">No .json file in this folder. Key/value pairs from any .json placed here are listed in this panel.</p>'; if (!st) $('#sfInfo').hidden = false; return; }
+  Promise.all(js.map(readJson)).then(all => {
+    if (S.openFolder !== g || !document.contains(box)) return;
+    box.innerHTML = js.map((f, i) => `<h4>${esc(f.path.slice(dir.length))}</h4><div class="meta">` +
+      (all[i].length ? all[i].map(([k, v]) => `<span class="k">${esc(k)}:</span><span class="v">${esc(v)}</span>`).join('') : '<span class="v vonly">(empty)</span>') + '</div>').join('');
+  });
+}
+function renderStackView(){
+  const el = $('#stackView');
+  if (!S.files.length){ el.innerHTML = '<h2>Stacks</h2>' + noFolder; return; }
+  if (S.openFolder != null){ if ((S.stackFigs || new Map()).has(S.openFolder)) return renderFolderView(el, S.openFolder); S.openFolder = null; }
+  const folders = [...(S.stackFigs || new Map()).keys()];
+  const folderOf = st => folders.find(g => g.toLowerCase() === st.id);
+  const used = new Set(ST.list.map(folderOf).filter(g => g !== undefined));
+  const other = folders.filter(g => !used.has(g)).sort((a, b) => a === '' ? -1 : b === '' ? 1 : coll.compare(a, b));
+  if (!ST.list.length && !other.length){ el.innerHTML = '<h2>Stacks</h2><p class="note">No stacks yet. In the Runs tab, click run names to select them, then use <b>+ New stack</b> in the stacks bar (▤). Figures in subfolders of <code>stacks/</code> also show here, one row per folder.</p>'; return; }
+  const figs = vis('fig'), shownRuns = new Set(vis('run'));
+  const focus = ST.list.some(st => st.id === S.focusStack) ? S.focusStack : (S.focusStack = null);
+  let h = `<h2>Stacks${focus ? '<button id="svAll">Show all stacks</button>' : ''}</h2><p class="note">Each stack shows one row of figures; click its title to select it and show all its rows (double-click <b>Size</b> to fit them on screen), click again to show all stacks. ✎ edits the name, comments and analysis and resaves its .json. Each folder of stacked data (subfolders of <code>stacks/</code>, or non-run folders next to the runs) is a row of figures; a folder named after a stack (e.g. <code>stack02/</code>) joins that stack, shown with its runs and the figures selected in the sidebar.</p>`;
+  for (const st of ST.list){
+    const c = stackColor(st), runs = st.runs.filter(r => S.items.run.includes(r)).sort(coll.compare);
+    const shown = runs.filter(r => shownRuns.has(r)), hiddenN = runs.length - shown.length, folder = folderOf(st);
+    const folded = focus && focus !== st.id;
+    const editing = S.editStack === st.id, full = focus === st.id;   // full: selected stack, every row; otherwise one row
+    const save = st.dirty ? (ST.writing ? ' · saving…' : ' · unsaved') : st.path ? ` · saved to ${esc(st.path)}` : '';
+    h += `<section class="sv-stack${ST.target === st.id ? ' target' : ''}${folded ? ' folded' : ''}" data-stack="${esc(st.id)}"><div class="sv-head" style="background:${c.bg}" title="${folded || !focus ? 'Select this stack and show all its rows' : 'Show all stacks'}"><span class="sw" style="background:${c.mid}"></span><div class="sv-info">` +
+      `<h3>${esc(stackLabel(st))}</h3><div class="sub">${st.id} · ${runs.length} run${runs.length === 1 ? '' : 's'}${hiddenN ? ` (${hiddenN} hidden by filters)` : ''}${save}${ST.error && st.dirty ? ` · <span style="color:#b00020">${esc(ST.error)}</span>` : ''}</div>` +
+      (editing ? `<div class="sv-edit"><label>Name <input class="se-n" value="${esc(st.name)}"></label><label>Comments <textarea class="se-c" rows="2">${esc(st.comments || '')}</textarea></label>` +
+          `<label>Analysis <textarea class="se-a" rows="3">${esc(st.analysis || '')}</textarea></label><div><button class="primary se-save">Save</button> <button class="se-cancel">Cancel</button> <span class="hint">Ctrl+Enter saves · Esc cancels</span></div></div>`
+        : (!folded && st.comments ? `<div class="txt"><b>Comments:</b> ${esc(st.comments)}</div>` : '') +
+          (!folded && st.analysis ? `<div class="txt"><b>Analysis:</b> ${esc(st.analysis)}</div>` : '')) +
+      `</div>${folded ? '<span class="fold">▸ show</span>' : ''}${editing ? '' : '<button class="sv-pen" title="Edit name, comments and analysis (resaves the .json)">✎</button>'}</div>`;
+    if (folded){ h += '</section>'; continue; }
+    if (folder !== undefined) h += figRow('stacks', folder, `${folder}/`, true);
+    const rows = full || folder === undefined ? (full ? shown : shown.slice(0, 1)) : [];   // collapsed: the folder row, or else the first run
+    if (rows.length && figs.length){
+      h += '<div class="sv-body"><table><thead><tr><th class="rh">run</th>' + figs.map(f => `<th title="${esc(f)}">${esc(f)}</th>`).join('') + '</tr></thead><tbody>';
+      for (const r of rows)
+        h += `<tr><th class="rh">${esc(r)}${infoLines(r)}</th>` + figs.map(f => S.cells.has(key(r, f)) ? `<td><img data-run="${esc(r)}" data-fig="${esc(f)}" alt="" loading="lazy"></td>` : '<td class="missing">—</td>').join('') + '</tr>';
+      h += '</tbody></table></div>';
+    } else if (folder === undefined) h += '<p class="note" style="padding:10px 14px;margin:0">No shown runs or figures for this stack.</p>';
+    const more = full ? 0 : shown.length - rows.length;
+    if (more > 0 && figs.length) h += `<div class="sv-more">+ ${more} more run${more === 1 ? '' : 's'} · click the title to show all</div>`;
+    h += '</section>';
+  }
+  if (other.length && !focus){
+    if (ST.list.length) h += '<h3 class="sec">Other folders with stacked data</h3>';
+    for (const g of other) h += figRow('stacks', g, g ? `${g}/` : 'stacks/ (top level)', false);
+  }
+  el.innerHTML = h; fillGroupImgs(el);
+}
+async function saveStackEdit(sec){
+  const st = getStack(sec.dataset.stack); if (!st){ S.editStack = null; return renderStackView(); }
+  const v = c => sec.querySelector(c).value;
+  st.name = v('.se-n').trim() || st.name; st.comments = v('.se-c'); st.analysis = v('.se-a');
+  S.editStack = null; touch(st); clearTimeout(ST.timer);
+  st.runs.forEach(decorRun); renderStacks(); renderStackView();
+  await saveStacks(true);                     // clicked Save: may ask the browser for permission to write the folder
+  if (cfg.tab === 'stacks' && S.openFolder == null && S.editStack == null) renderStackView();
+}
+$('#stackView').addEventListener('keydown', ev => {
+  const sec = ev.target.closest('.sv-edit') && ev.target.closest('.sv-stack'); if (!sec) return;
+  if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey || ev.target.tagName === 'INPUT')){ ev.preventDefault(); saveStackEdit(sec); }
+  else if (ev.key === 'Escape'){ ev.stopPropagation(); S.editStack = null; renderStackView(); }
+});
+$('#stackView').addEventListener('click', ev => {
+  if (ev.target.closest('#svAll')){ S.focusStack = null; renderStackView(); return; }
+  if (ev.target.closest('#sfBack')){ closeFolder(); return; }
+  const fh = ev.target.closest('.fr-head[data-folder]');
+  if (fh){ openFolder(decodeURIComponent(fh.dataset.folder)); return; }
+  const sec = ev.target.closest('.sv-stack');
+  if (ev.target.closest('.sv-pen')){ S.editStack = sec.dataset.stack; renderStackView(); $('#stackView').querySelector(`[data-stack="${sec.dataset.stack}"] .se-n`)?.focus(); return; }
+  if (ev.target.closest('.se-save')){ saveStackEdit(sec); return; }
+  if (ev.target.closest('.se-cancel')){ S.editStack = null; renderStackView(); return; }
+  if (ev.target.closest('.sv-edit')) return;
+  if (ev.target.closest('.sv-more')){ ev.target.closest('.sv-stack').querySelector('.sv-head').click(); return; }
+  const head = ev.target.closest('.sv-head');
+  if (head){
+    const id = head.closest('.sv-stack').dataset.stack;
+    if (S.focusStack === id) S.focusStack = null;
+    else { S.focusStack = id; ST.target = id; persistLocal(); renderStacks(); }
+    renderStackView(); $('#stackView').scrollTop = 0; return;
+  }
+  const img = ev.target.closest('img'); if (img) groupLB(img);
+});
+
+function renderOverview(){
+  const el = $('#overView');
+  if (!S.files.length){ el.innerHTML = '<h2>Overview</h2>' + noFolder; return; }
+  const runs = S.items.run, figs = S.items.fig;
+  const inStacks = runs.filter(r => stacksOf(r).length).length, withInfo = runs.filter(r => shownMeta(r).length).length;
+  const nums = runs.map(lastNum).filter(n => n != null);
+  const tile = (n, l) => `<div class="ov-tile"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  const og = [...(S.overFigs || new Map()).keys()].sort((a, b) => a === '' ? -1 : b === '' ? 1 : coll.compare(a, b));
+  let h = `<h2>Overview · ${esc(S.rootName)}</h2>`;
+  if (og.length) h += og.map(g => figRow('overview', g, g ? `Overview/${g}/` : 'Overview/', false)).join('') + '<h3 class="sec">Summary</h3>';
+  else h += '<p class="note">Put figures in an <code>Overview/</code> folder (any capitalization) to show them here; each subfolder becomes its own row.</p>';
+  h += `<div class="ov-tiles">` +
+    tile(runs.length, nums.length ? `runs (${Math.min(...nums)}–${Math.max(...nums)})` : 'runs') + tile(figs.length, 'figure types') +
+    tile(S.cells.size, 'figures') + tile(ST.list.length, 'stacks') + tile(inStacks, 'runs in stacks') + tile(withInfo, 'runs with run info') + '</div><div class="ov-grid">';
+  // run info: every key with its values (click a value to show those runs in the Runs tab)
+  const keys = new Map();
+  for (const r of runs) for (const [k, v] of shownMeta(r)){ if (!keys.has(k)) keys.set(k, new Map()); const m = keys.get(k); m.set(v, (m.get(v) || 0) + 1); }
+  h += '<div class="ov-card"><h3>Run info</h3>';
+  if (!keys.size) h += '<p class="note">No run info found (runNNN.json).</p>';
+  else {
+    h += '<table>';
+    for (const [k, m] of [...keys].sort((a, b) => coll.compare(a[0], b[0]))){
+      const vals = [...m].sort((a, b) => b[1] - a[1]);
+      const allNum = vals.every(([v]) => !isNaN(parseFloat(v)));
+      let cell;
+      if (vals.length <= 14) cell = vals.map(([v, n]) => `<button class="ov-chip" data-k="${esc(k)}" data-v="${esc(v)}" title="Show only runs with ${esc(k)} = ${esc(v)}">${esc(v)}<i>${n}</i></button>`).join('');
+      else if (allNum){ const xs = vals.map(([v]) => parseFloat(v)); cell = `${vals.length} values, ${Math.min(...xs)} to ${Math.max(...xs)}`; }
+      else cell = `${vals.length} different values`;
+      h += `<tr><td class="k">${esc(k)}</td><td>${cell}</td></tr>`;
+    }
+    h += '</table>';
+  }
+  h += '</div>';
+  // figure coverage
+  h += '<div class="ov-card"><h3>Figure coverage</h3><table>';
+  for (const f of figs){
+    const n = runs.filter(r => S.cells.has(key(r, f))).length, p = runs.length ? n / runs.length : 0;
+    h += `<tr><td class="k"><button class="ov-link" data-fig="${esc(f)}" title="Show only this figure in the Runs tab">${esc(f)}</button></td><td style="width:60%"><div class="ov-bar"><span style="width:${(p * 100).toFixed(1)}%"></span></div></td><td class="k">${n} / ${runs.length}</td></tr>`;
+  }
+  h += '</table></div>';
+  // stacks
+  h += '<div class="ov-card"><h3>Stacks</h3>';
+  if (!ST.list.length) h += '<p class="note">No stacks yet.</p>';
+  else {
+    h += '<table>';
+    for (const st of ST.list){
+      const c = stackColor(st), n = st.runs.filter(r => runs.includes(r)).length, sf = [...(S.stackFigs || new Map()).keys()].find(g => g.toLowerCase() === st.id), nf = sf !== undefined ? S.stackFigs.get(sf).length : 0;
+      h += `<tr><td class="k"><span class="swatch" style="background:${c.mid}"></span><button class="ov-link" data-stack="${esc(st.id)}" title="Open in the Stacks tab">${esc(stackLabel(st))}</button></td>` +
+        `<td>${n} run${n === 1 ? '' : 's'}${nf ? `, ${nf} stacked figure${nf === 1 ? '' : 's'}` : ''}${st.analysis ? `<div class="note" style="margin:0">${esc(st.analysis)}</div>` : ''}</td></tr>`;
+    }
+    h += '</table>';
+  }
+  h += '</div></div>';
+  el.innerHTML = h; fillGroupImgs(el);
+}
+$('#overView').addEventListener('click', ev => {
+  const gimg = ev.target.closest('img[data-gsrc]'); if (gimg){ looseLB(gimg); return; }
+  const chip = ev.target.closest('.ov-chip');
+  if (chip){ S.kw = []; setTab('runs'); toggleKw(chip.dataset.k, chip.dataset.v); return; }
+  const fig = ev.target.closest('[data-fig]');
+  if (fig){ S.hidden.fig = new Set(S.items.fig.filter(f => f !== fig.dataset.fig)); setTab('runs'); changed(); return; }
+  const stk = ev.target.closest('[data-stack]');
+  if (stk){ setTab('stacks'); document.querySelector(`#stackView [data-stack="${stk.dataset.stack}"]`)?.scrollIntoView({block: 'start'}); }
+});
+
+(async () => {
+  // start with the general menu open and Selections / Stacks collapsed; click an icon at the top left to toggle a bar
+  setBar('general', true); setBar('views', false); setBar('stacks', false);
+  setTab(cfg.tab);
+  initHost();
+  if (!window.showDirectoryPicker){ $('#autoWrap').title = 'Auto-rescan needs Chrome or Edge'; $('#auto').disabled = true; }
+  // open the default folder if this page can read it (served via Jupyter or a web server)
+  try {
+    const def = await findDefaultFolder();
+    if (def){ await useDir(def); $('#status').title = 'Opened automatically: ' + (def.label || def.name); }
+  } catch (e){ S.folderLog.push('opening failed: ' + e.message); setStatus('Default folder not readable: ' + e.message); }
+  showFolderLog();
+  const h = await getHandle();
+  if (h && h.queryPermission){
+    const b = $('#reopenBtn'); b.hidden = false; b.textContent = `Reopen “${h.name}”`;
+    b.onclick = async () => {
+      try {
+        if ((await h.queryPermission({mode: 'read'})) !== 'granted' && (await h.requestPermission({mode: 'read'})) !== 'granted') return;
+        b.hidden = true; await useDir(h);
+      } catch (e){ setStatus('Could not reopen: ' + e.message); }
+    };
+  }
+  render();
+})();
+</script>
+</body>
+</html>

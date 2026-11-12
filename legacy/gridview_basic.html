@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grid view</title>
+<style>
+  :root { --w: 220px; --line: #dadde2; --mut: #6b7380; --acc: #2f6fde; --head: #f0f2f5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 13px/1.35 system-ui, sans-serif; color: #1d232b; }
+  button { font: inherit; padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; cursor: pointer; }
+  button:hover { border-color: var(--acc); }
+  header { display: flex; gap: 12px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  header label { display: flex; gap: 6px; align-items: center; user-select: none; }
+  #status { margin-left: auto; color: var(--mut); }
+  main { flex: 1; display: flex; min-height: 0; }
+
+  /* sidebar: figures 30 %, runs 70 %, each list keeps at least 3 rows; the sidebar scrolls if that doesn't fit */
+  aside { width: 240px; flex: none; display: flex; flex-direction: column; overflow-y: auto; border-right: 1px solid var(--line); }
+  aside section { display: flex; flex-direction: column; padding: 8px; border-bottom: 1px solid var(--line); }
+  aside section.fig { flex: 3 1 0; }
+  aside section.run { flex: 7 1 0; }
+  aside h3 { margin: 0 0 6px; font-size: 13px; display: flex; justify-content: space-between; }
+  aside h3 span { color: var(--mut); font-weight: 400; }
+  .q { width: 100%; padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; font: inherit; }
+  .btns { display: flex; gap: 3px; margin-top: 6px; }
+  .btns button { padding: 0 6px; font-size: 12px; }
+  .btns [data-act=only] { font-weight: 700; margin-left: 6px; }
+  .note { color: #2b7a3d; font-size: 11px; margin-top: 3px; }
+  .list { flex: 1 1 0; min-height: calc(3 * 1.5em + 6px); overflow: auto; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 3px; }
+  .list label { display: flex; gap: 6px; white-space: nowrap; cursor: pointer; user-select: none; }
+  .list label:hover { background: #eef3fc; }
+  .list .off span { color: var(--mut); text-decoration: line-through; }
+  .list .hit { color: var(--mut); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+
+  /* grid */
+  #wrap { flex: 1; overflow: auto; }
+  table { border-collapse: separate; border-spacing: 0; }
+  th, td { padding: 3px; vertical-align: top; text-align: left; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; }
+  thead th { position: sticky; top: 0; z-index: 2; background: var(--head); }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--head); min-width: 150px; max-width: 300px; }
+  thead th:first-child { left: 0; z-index: 3; }
+  .hc { display: flex; gap: 3px; align-items: center; }
+  thead .hc { width: var(--w); }
+  .hc b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hc button { padding: 0 4px; font-size: 11px; opacity: .4; }
+  th:hover .hc button { opacity: 1; }
+  .info { display: grid; grid-template-columns: max-content 1fr; column-gap: 8px; margin-top: 3px; font-size: 11.5px; font-weight: 400; }
+  .info span { cursor: pointer; overflow-wrap: anywhere; }
+  .info span:nth-child(odd) { color: var(--mut); }
+  .info span:hover { text-decoration: underline; }
+  .info .on { background: #fff3cd; }
+  td img { display: block; width: var(--w); height: auto; cursor: zoom-in; }
+  td.none { width: var(--w); color: #bbb; text-align: center; vertical-align: middle; }
+  #empty { padding: 40px; color: var(--mut); max-width: 640px; }
+  #big { position: fixed; inset: 0; background: rgba(15, 17, 20, .92); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+  #big img { max-width: 96vw; max-height: 94vh; background: #fff; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <button id="open">Open folder…</button>
+  <input type="file" id="pick" webkitdirectory multiple hidden>
+  <label>Size <input type="range" id="size" min="40" max="900" value="220"></label>
+  <span id="status">No folder</span>
+</header>
+<main>
+  <aside>
+    <section class="fig" data-kind="fig">
+      <h3>Figures <span class="count"></span></h3>
+      <input class="q" placeholder="xes, delay, /diff/">
+      <div class="btns"><button data-act="all">All</button><button data-act="none">None</button><button data-act="invert">Invert</button><button data-act="only" title="Show only matches (or press Enter; Enter again undoes)">Only</button><button data-act="show" title="Also show matches">+</button><button data-act="hide" title="Hide matches">−</button></div>
+      <div class="note" hidden></div>
+      <div class="list"></div>
+    </section>
+    <section class="run" data-kind="run">
+      <h3>Runs <span class="count"></span></h3>
+      <input class="q" placeholder="lxt_fast, 100-150, Temp<10" title="Comma-separated, any term may match:&#10;text → name or run info&#10;100-150, 212 → run number&#10;key:text, key=value, key<x, key>x → run info&#10;/regex/">
+      <div class="btns"><button data-act="all">All</button><button data-act="none">None</button><button data-act="invert">Invert</button><button data-act="only" title="Show only matches (or press Enter; Enter again undoes)">Only</button><button data-act="show" title="Also show matches">+</button><button data-act="hide" title="Hide matches">−</button></div>
+      <div class="note" hidden></div>
+      <div class="list"></div>
+    </section>
+  </aside>
+  <div id="wrap">
+    <table id="grid"></table>
+    <div id="empty">
+      <p><b>Open folder…</b> and pick the folder with your figures, either one subfolder per run (<code>run001/xes.png</code>) or flat (<code>run001_xes.png</code>). A <code>run001.json</code> with key/value pairs is shown under the run name.</p>
+      <p>Click ✕ or ◎ in a header to hide a run or figure, or show only that one. Click a run-info value to show only runs with that value. Click a figure to enlarge it.</p>
+    </div>
+  </div>
+</main>
+<div id="big" hidden><img alt=""></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const byName = new Intl.Collator(undefined, {numeric: true}).compare;
+const IMG = /\.(png|jpe?g|gif|webp|svg|bmp)$/i;
+
+const S = {
+  cells: new Map(),                      // "run|fig" -> File
+  items: {run: [], fig: []},
+  hidden: {run: new Set(), fig: new Set()},
+  info: new Map(),                       // run -> [[key, value], ...]
+  kw: null,                              // {k, v} from clicking a run-info value
+};
+const cellKey = (r, f) => r + '|' + f;
+
+/* ---------- reading the folder ---------- */
+async function walk(dir, prefix = '', out = []){
+  for await (const h of dir.values()){
+    if (h.name.startsWith('.')) continue;
+    const path = prefix + h.name;
+    if (h.kind === 'directory') await walk(h, path + '/', out);
+    else if (IMG.test(h.name) || h.name.endsWith('.json')) out.push({path, file: await h.getFile()});
+  }
+  return out;
+}
+// run001/xes.png -> run001, xes      run001_xes.png -> run001, xes
+function parse(path){
+  const parts = path.split('/'), stem = parts.pop().replace(/\.[^.]+$/, '');
+  if (parts.length) return {run: parts[0], fig: [...parts.slice(1), stem].join('/')};
+  const m = /^(.*?\d+)[_\-. ]+(.+)$/.exec(stem);
+  return m ? {run: m[1], fig: m[2]} : null;
+}
+async function load(files, name){
+  S.cells.clear(); S.info.clear(); S.kw = null;
+  const runs = new Set(), figs = new Set();
+  for (const {path, file} of files){
+    if (!IMG.test(path)) continue;
+    const p = parse(path); if (!p) continue;
+    S.cells.set(cellKey(p.run, p.fig), file); runs.add(p.run); figs.add(p.fig);
+  }
+  S.items.run = [...runs].sort(byName); S.items.fig = [...figs].sort(byName);
+  for (const {path, file} of files){                  // run001.json, or any .json inside a run's folder
+    if (!path.endsWith('.json')) continue;
+    const stem = path.split('/').pop().slice(0, -5), run = runs.has(stem) ? stem : parse(path)?.run;
+    if (!runs.has(run)) continue;
+    try {
+      const flat = [], add = (o, pre) => Object.entries(o).forEach(([k, v]) =>
+        v && typeof v === 'object' && !Array.isArray(v) ? add(v, pre + k + '.') : flat.push([pre + k, String(v)]));
+      add(JSON.parse(await file.text()), '');
+      S.info.set(run, [...(S.info.get(run) || []), ...flat.filter(([k]) => k.toLowerCase() !== 'run')]);
+    } catch {}
+  }
+  $('#status').textContent = `${name}: ${runs.size} runs × ${figs.size} figures`;
+  render();
+}
+$('#open').onclick = async () => {
+  if (!window.showDirectoryPicker) return $('#pick').click();
+  try { const d = await showDirectoryPicker(); load(await walk(d), d.name); } catch {}
+};
+$('#pick').onchange = e => {
+  const fl = [...e.target.files]; if (!fl.length) return;
+  load(fl.map(f => ({path: f.webkitRelativePath.split('/').slice(1).join('/'), file: f})), fl[0].webkitRelativePath.split('/')[0]);
+};
+
+/* ---------- search: comma-separated terms, an item matches if any term matches ---------- */
+const lastNum = s => { const m = String(s).match(/(\d+)(?!.*\d)/); return m ? +m[1] : null; };
+const infoOf = run => S.info.get(run) || [];
+const infoEntry = (run, k) => { k = k.trim().toLowerCase();
+  return infoOf(run).find(([kk]) => kk.toLowerCase() === k) || infoOf(run).find(([kk]) => kk.toLowerCase().includes(k)); };
+function terms(q, kind){
+  const withInfo = kind === 'run';
+  return q.split(',').map(t => t.trim()).filter(Boolean).map(t => {
+    let m;
+    if ((m = /^\/(.+)\/$/.exec(t))){
+      let re; try { re = new RegExp(m[1], 'i'); } catch { return () => ''; }
+      return n => re.test(n) ? ' ' : (withInfo && infoOf(n).map(([k, v]) => `${k}: ${v}`).find(x => re.test(x))) || '';
+    }
+    if ((m = /^(\d+)\s*-\s*(\d+)$/.exec(t))){ const [a, b] = [+m[1], +m[2]].sort((x, y) => x - y); return n => lastNum(n) >= a && lastNum(n) <= b ? ' ' : ''; }
+    if (/^\d+$/.test(t)) return n => lastNum(n) === +t ? ' ' : '';
+    if (withInfo && (m = /^([^=<>:]+?)\s*([=<>:])\s*(.+)$/.exec(t))){
+      const [, k, op, val] = m, lv = val.toLowerCase(), num = parseFloat(val);
+      return n => {
+        const e = infoEntry(n, k); if (!e) return '';
+        const v = e[1];
+        const x = parseFloat(v), ok = op === ':' ? v.toLowerCase().includes(lv)
+          : op === '=' ? v.toLowerCase() === lv || (!isNaN(x) && x === num)
+          : !isNaN(x) && !isNaN(num) && (op === '<' ? x < num : x > num);
+        return ok ? `${e[0]}: ${v}` : '';
+      };
+    }
+    const lt = t.toLowerCase();
+    return n => n.toLowerCase().includes(lt) ? ' ' : (withInfo && infoOf(n).map(([k, v]) => `${k}: ${v}`).find(x => x.toLowerCase().includes(lt))) || '';
+  });
+}
+// returns {name: matched-info-text} for the items matching the search box ('' = matched by name), or null if empty
+function matches(kind){
+  const ts = terms($(`section[data-kind=${kind}] .q`).value, kind); if (!ts.length) return null;
+  const out = new Map();
+  for (const n of S.items[kind]) for (const t of ts){ const h = t(n); if (h){ out.set(n, h.trim()); break; } }
+  return out;
+}
+
+/* ---------- what is shown ---------- */
+const kwOk = run => !S.kw || infoOf(run).some(([k, v]) => k === S.kw.k && v === S.kw.v);
+const shown = kind => S.items[kind].filter(n => !S.hidden[kind].has(n) && (kind === 'fig' || kwOk(n)));
+
+function render(){
+  $('#empty').hidden = S.items.run.length > 0;
+  renderList('fig'); renderList('run');
+  const t = $('#grid'); t.textContent = '';
+  if (!S.items.run.length) return;
+  const runs = shown('run'), figs = shown('fig');
+  const head = (kind, n) => `<div class="hc"><b title="${esc(n)}">${esc(n)}</b>` +
+    `<button data-solo="${kind}" title="Show only this">◎</button><button data-hide="${kind}" title="Hide">✕</button></div>`;
+  let h = `<thead><tr><th>${S.kw ? `<button id="kwOff">${esc(S.kw.k)} = ${esc(S.kw.v)} ✕</button>` : ''}</th>` +
+    figs.map(f => `<th data-name="${esc(f)}">${head('fig', f)}</th>`).join('') + '</tr></thead><tbody>';
+  for (const r of runs){
+    const info = infoOf(r).map(([k, v]) => { const on = S.kw && S.kw.k === k && S.kw.v === v ? ' class="on"' : '', d = `data-k="${esc(k)}" data-v="${esc(v)}"${on}`;
+      return `<span ${d}>${esc(k)}:</span><span ${d}>${esc(v)}</span>`; }).join('');
+    h += `<tr><th data-name="${esc(r)}">${head('run', r)}${info ? `<div class="info">${info}</div>` : ''}</th>` +
+      figs.map(f => S.cells.has(cellKey(r, f)) ? `<td><img data-k="${esc(cellKey(r, f))}" alt=""></td>` : '<td class="none">—</td>').join('') + '</tr>';
+  }
+  t.innerHTML = h + '</tbody>';
+  t.querySelectorAll('img').forEach(img => lazy.observe(img));
+}
+// load images only when they scroll into view
+const urls = new Map();
+const urlOf = k => { if (!urls.has(k)) urls.set(k, URL.createObjectURL(S.cells.get(k))); return urls.get(k); };
+const lazy = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting){ e.target.src = urlOf(e.target.dataset.k); lazy.unobserve(e.target); }
+}), {root: $('#wrap'), rootMargin: '600px'});
+
+$('#grid').onclick = e => {
+  const el = e.target;
+  if (el.id === 'kwOff'){ S.kw = null; return render(); }
+  if (el.dataset.k && el.closest('.info')){                 // run-info value: show only runs with it (again: undo)
+    const {k, v} = el.dataset; S.kw = S.kw && S.kw.k === k && S.kw.v === v ? null : {k, v}; return render();
+  }
+  const kind = el.dataset.hide || el.dataset.solo;
+  if (kind){
+    const n = el.closest('th').dataset.name, h = S.hidden[kind];
+    if (el.dataset.hide) h.add(n);
+    else if (shown(kind).length === 1 && !h.has(n)) h.clear();
+    else S.hidden[kind] = new Set(S.items[kind].filter(x => x !== n));
+    return render();
+  }
+  if (el.tagName === 'IMG'){ $('#big img').src = el.src; $('#big').hidden = false; }
+};
+$('#big').onclick = () => { $('#big').hidden = true; };
+document.onkeydown = e => { if (e.key === 'Escape') $('#big').hidden = true; };
+$('#size').oninput = e => document.documentElement.style.setProperty('--w', e.target.value + 'px');
+
+/* ---------- sidebar lists ---------- */
+function renderList(kind){
+  const sec = $(`section[data-kind=${kind}]`), list = sec.querySelector('.list'), m = matches(kind);
+  const names = m ? S.items[kind].filter(n => m.has(n)) : S.items[kind];
+  list.innerHTML = names.map((n, i) => `<label data-i="${i}" data-name="${esc(n)}"${S.hidden[kind].has(n) ? ' class="off"' : ''}>` +
+    `<input type="checkbox"${S.hidden[kind].has(n) ? '' : ' checked'}><span>${esc(n)}</span>` +
+    (m && m.get(n) ? `<span class="hit">${esc(m.get(n))}</span>` : '') + '</label>').join('');
+  sec.querySelector('.count').textContent = S.items[kind].length
+    ? `${m ? names.length + ' match · ' : ''}${shown(kind).length}/${S.items[kind].length}` : '';
+}
+for (const sec of document.querySelectorAll('aside section')){
+  const kind = sec.dataset.kind, q = sec.querySelector('.q'), note = sec.querySelector('.note');
+  let undo = null, last = null;
+  const set = (names, hide) => names.forEach(n => hide ? S.hidden[kind].add(n) : S.hidden[kind].delete(n));
+  const act = a => {
+    const all = S.items[kind], m = matches(kind), hits = m ? all.filter(n => m.has(n)) : all;
+    if (a === 'all') S.hidden[kind].clear();
+    if (a === 'none') S.hidden[kind] = new Set(all);
+    if (a === 'invert') S.hidden[kind] = new Set(all.filter(n => !S.hidden[kind].has(n)));
+    if (a === 'only') S.hidden[kind] = new Set(all.filter(n => !hits.includes(n)));
+    if (a === 'show') set(hits, false);
+    if (a === 'hide') set(hits, true);
+    render();
+  };
+  sec.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+  q.oninput = () => { undo = null; note.hidden = true; renderList(kind); };
+  q.onkeydown = e => {                                      // Enter = Only; a second Enter undoes it
+    if (e.key !== 'Enter' || !q.value.trim()) return;
+    if (undo && undo.q === q.value){ S.hidden[kind] = undo.prev; undo = null; note.textContent = 'Undone'; render(); return; }
+    undo = {q: q.value, prev: new Set(S.hidden[kind])}; act('only');
+    note.textContent = 'Showing only matches · Enter again to undo'; note.hidden = false;
+  };
+  sec.querySelector('.list').onclick = e => {
+    const lab = e.target.closest('label'); if (!lab) return;
+    e.preventDefault();
+    const name = lab.dataset.name, i = +lab.dataset.i, hide = !S.hidden[kind].has(name);
+    if (e.altKey) S.hidden[kind] = new Set(S.items[kind].filter(n => n !== name));          // alt-click: only this
+    else if (e.shiftKey && last != null){                                                    // shift-click: range
+      const names = [...sec.querySelectorAll('.list label')].map(l => l.dataset.name);
+      set(names.slice(Math.min(last, i), Math.max(last, i) + 1), hide);
+    } else set([name], hide);
+    last = i; render();
+  };
+}
+</script>
+</body>
+</html>

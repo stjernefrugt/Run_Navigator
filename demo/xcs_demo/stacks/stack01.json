@@ -1,0 +1,9 @@
+{
+  "stack": "stack01",
+  "name": "sample B 25C delay scan",
+  "comments": "all good shots; jet stable",
+  "analysis": "rebin in 50 fs steps from -0.5 to 2 ps; SVD; fit 1 exponential",
+  "runs": "run105, run106, run107, run108, run109, run110, run111, run112, run113, run114, run115, run116, run138, run139, run140, run141, run142, run143, run144, run145, run148, run149, run150",
+  "n_runs": 23,
+  "folder": "xcs_demo"
+}
