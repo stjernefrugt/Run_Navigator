@@ -2,7 +2,7 @@
 """Write manifest.json for Run Navigator.
 
 Run Navigator (run_navigator.html) can only discover figures on a web server if it is told which files
-exist. This script lists all images and .json files below a folder and writes <folder>/manifest.json.
+exist. This script lists all images, .json files and Markdown notes below a folder and writes <folder>/manifest.json.
 
 Usage
     python make_manifest.py figures              # write figures/manifest.json once
@@ -18,7 +18,7 @@ import os
 import sys
 import time
 
-EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".avif", ".json"}
+EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".avif", ".json", ".md"}
 
 
 def collect(folder):

@@ -72,9 +72,9 @@ aside h3 .count{color:var(--mut);font-weight:400}
 .sv-body th.rh .meta{font-weight:400}
 .sv-body td img{display:block;width:var(--w);height:auto;cursor:zoom-in}
 /* Stacks tab: every figure has the height of a Runs-grid cell (size slider), width follows the image */
-#stackView .fr-strip img,#stackView .sv-body td img{width:auto;max-width:none;height:calc(var(--w) * .75)}
-#stackView .fr-strip figure{display:flex;flex-direction:column}
-#stackView .fr-strip figcaption{width:0;min-width:100%;max-width:none}
+#stackView .fr-strip img,#stackView .sv-body td img,#exploreView .fr-strip img{width:auto;max-width:none;height:calc(var(--w) * .75)}
+#stackView .fr-strip figure,#exploreView .fr-strip figure{display:flex;flex-direction:column}
+#stackView .fr-strip figcaption,#exploreView .fr-strip figcaption{width:0;min-width:100%;max-width:none}
 #stackView .sv-body thead th{max-width:none}
 .sv-head{cursor:pointer}
 .sv-head:hover h3{text-decoration:underline}
@@ -211,6 +211,7 @@ th.rowhead:not(.corner){min-width:160px;max-width:320px}
 .tree .r{color:var(--acc)}
 .tree .s{color:#a05a00}
 .tree .o{color:#2e7d32}
+.tree .x{color:#9569a5}
 #helpYours{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:8px 12px;margin:6px 0 4px}
 #bars > .lastbar{padding-right:calc(var(--tabsW, 150px) + 14px) !important}
 /* all bars collapsed: only a thin strip with the 4 icons on the left and the tabs on the right */
@@ -230,6 +231,11 @@ header[hidden]{display:none}
 #smenu{position:fixed;z-index:20;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:6px;min-width:240px;max-width:360px;max-height:60vh;overflow:auto}
 #smenu[hidden]{display:none}
 td.fsel{box-shadow:inset 0 0 0 3px var(--acc)}
+.tabview img.fsel{outline:3px solid var(--acc);outline-offset:-3px;opacity:.85}
+.ex-desc{padding:6px 12px 2px;font-size:12.5px;color:var(--txt);max-height:5.2em;overflow:hidden;white-space:pre-wrap;line-height:1.3}
+.ex-desc:empty{display:none}
+.sf-notes{white-space:pre-wrap;font-size:12.5px;line-height:1.4;margin:0 0 8px}
+.sf-notes b{color:var(--txt)}
 td.fsel img{opacity:.85}
 #figBar{position:fixed;right:18px;bottom:16px;z-index:15;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:8px 10px}
 #figBar[hidden]{display:none}
@@ -296,6 +302,7 @@ td.missing div{width:var(--w)}
   <div id="tabs" role="tablist" aria-label="Views">
     <button class="tab active" role="tab" data-tab="runs" aria-selected="true" title="Individual runs: runs × figures"><svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' aria-hidden='true'><rect x='2.5' y='3' width='4' height='3.2' rx='0.8'/><rect x='8' y='3' width='4' height='3.2' rx='0.8'/><rect x='13.5' y='3' width='4' height='3.2' rx='0.8'/><rect x='2.5' y='8.4' width='4' height='3.2' rx='0.8'/><rect x='8' y='8.4' width='4' height='3.2' rx='0.8'/><rect x='13.5' y='8.4' width='4' height='3.2' rx='0.8'/><rect x='2.5' y='13.8' width='4' height='3.2' rx='0.8'/><rect x='8' y='13.8' width='4' height='3.2' rx='0.8'/><rect x='13.5' y='13.8' width='4' height='3.2' rx='0.8'/></svg></button>
     <button class="tab" role="tab" data-tab="stacks" aria-selected="false" title="Stacks: each stack with its runs and stacked figures"><svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round' aria-hidden='true'><path d='M10 2.8 17.5 6.6 10 10.4 2.5 6.6z'/><path d='M2.5 10.2 10 14 17.5 10.2'/><path d='M2.5 13.6 10 17.4 17.5 13.6'/></svg></button>
+    <button class="tab" role="tab" data-tab="explore" aria-selected="false" title="Explore: investigations from interactive sessions (figures/explore/)"><svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='10' cy='10' r='7.5'/><path d='M12.9 7.1 11.2 11.2 7.1 12.9 8.8 8.8z'/></svg></button>
     <button class="tab" role="tab" data-tab="overview" aria-selected="false" title="Overview: runs, run info, figure coverage and stacks at a glance"><svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' aria-hidden='true'><path d='M3 17h14'/><rect x='4' y='10' width='2.8' height='6' rx='0.6'/><rect x='8.6' y='5.5' width='2.8' height='10.5' rx='0.6'/><rect x='13.2' y='8' width='2.8' height='8' rx='0.6'/></svg></button>
     <button class="tab help" role="tab" data-tab="help" aria-selected="false" title="Help: folder structure, with examples"><svg viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' aria-hidden='true'><circle cx='10' cy='10' r='7.5'/><path d='M7.6 7.7a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4'/><circle cx='10' cy='14.4' r='0.4' fill='currentColor'/></svg></button>
   </div>
@@ -438,14 +445,15 @@ td.missing div{width:var(--w)}
     </div>
   </div>
   <div id="stackView" class="tabview" hidden></div>
+  <div id="exploreView" class="tabview" hidden></div>
   <div id="overView" class="tabview" hidden></div>
   <div id="helpView" class="tabview" hidden>
     <h2>Folder structure</h2>
-    <p class="note">Open the experiment's top folder (e.g. <code>2610_swissfel/</code> or <code>XCS10163212226/</code>), or the <code>figures</code> folder inside it. Opening the top folder is best: its name is unique, so remembered selections and stacks stay with that experiment. Next to a <code>figures</code> folder only <code>figures/</code>, <code>stacks/</code> and <code>overview/</code> are read; raw data, notebooks and other folders there are ignored. Run Navigator finds the runs, stacks and overview figures itself. Colours below: <span style="color:var(--acc)">runs</span> (Runs tab), <span style="color:#a05a00">stacked data</span> (Stacks tab), <span style="color:#2e7d32">overview</span> (Overview tab).</p>
+    <p class="note">Open the experiment's top folder (e.g. <code>2610_swissfel/</code> or <code>XCS10163212226/</code>), or the <code>figures</code> folder inside it. Opening the top folder is best: its name is unique, so remembered selections and stacks stay with that experiment. Next to a <code>figures</code> folder only <code>figures/</code>, <code>stacks/</code>, <code>explore/</code> and <code>overview/</code> are read; raw data, notebooks and other folders there are ignored. Run Navigator finds the runs, stacks, investigations and overview figures itself. Colours below: <span style="color:var(--acc)">runs</span> (Runs tab), <span style="color:#a05a00">stacked data</span> (Stacks tab), <span style="color:#9569a5">investigations</span> (Explore tab), <span style="color:#2e7d32">overview</span> (Overview tab).</p>
     <div id="helpYours"></div>
     <h3>Supported layouts</h3>
     <div class="lay">
-      <div><b>1 · Side by side</b><p class="d">Runs in <code>figures/</code>, with <code>stacks/</code> and <code>overview/</code> next to it.</p>
+      <div><b>1 · Side by side</b><p class="d">Runs in <code>figures/</code>, with <code>stacks/</code>, <code>explore/</code> and <code>overview/</code> next to it.</p>
 <pre class="tree">2610_swissfel/
 ├─ raw/, notebooks/ …  <i>ignored</i>
 ├─ figures/
@@ -458,6 +466,9 @@ td.missing div{width:var(--w)}
 │  ├─ stack01.json     <i>stack definition</i>
 │  ├─ <span class="s">stack01/</span>svd.png  <i>joins stack01</i>
 │  └─ <span class="s">water_15C/</span>T.png  <i>own row</i>
+├─ <span class="x">explore/delay_scan/</span>
+│  ├─ fit.png
+│  └─ notes.md
 └─ <span class="o">overview/</span>
    ├─ timeline.png
    └─ <span class="o">detector/</span>gain.png</pre></div>
@@ -471,9 +482,12 @@ td.missing div{width:var(--w)}
    ├─ <span class="s">stacks/</span>
    │  ├─ stack01.json
    │  └─ <span class="s">stack01/</span>svd.png
+   ├─ <span class="x">explore/delay_scan/</span>
+   │  ├─ fit.png
+   │  └─ notes.md
    └─ <span class="o">overview/</span>
       └─ timeline.png</pre></div>
-      <div><b>3 · Stacked data next to runs</b><p class="d">Any folder in <code>figures/</code> whose name is not a run name holds stacked data.</p>
+      <div><b>3 · Stacked data next to runs</b><p class="d">Named sample folders hold stacked data. Put investigations in <code>explore/</code>.</p>
 <pre class="tree">experiment/
 └─ figures/
    ├─ <span class="r">run0101/</span>xes.png
@@ -482,6 +496,9 @@ td.missing div{width:var(--w)}
    ├─ <span class="s">Water_15C_lxt/</span>
    │  └─ stacked.png   <i>own row</i>
    ├─ <span class="s">Water_20C_lxt/</span> …
+   ├─ <span class="x">explore/delay_scan/</span>
+   │  ├─ fit.png
+   │  └─ notes.md
    └─ <span class="o">overview/</span>
       └─ timeline.png</pre></div>
       <div><b>Simplest: runs only</b><p class="d">Run folders at the top, or flat files named <code>&lt;run&gt;_&lt;figure&gt;</code>.</p>
@@ -496,11 +513,13 @@ flat/
     </div>
     <h3>How folders are recognized</h3>
     <ul>
-      <li><b>Runs folder.</b> Starting at the folder you opened, folders called <code>figures</code> are followed downwards; the deepest one holds the runs (or the opened folder itself if there is none). On each level that has a <code>figures</code> folder, only <code>figures/</code>, <code>stacks/</code> and <code>overview/</code> are read.</li>
+      <li><b>Runs folder.</b> Starting at the folder you opened, folders called <code>figures</code> are followed downwards; the deepest one holds the runs (or the opened folder itself if there is none). On each level that has a <code>figures</code> folder, only <code>figures/</code>, <code>stacks/</code>, <code>explore/</code> and <code>overview/</code> are read.</li>
       <li><b>Runs.</b> In the runs folder, the folders that share the most common numbered name (digits ignored, e.g. <code>run####</code>) are runs. Each image in a run folder is a figure; images in subfolders are named <code>sub/figure</code>. Loose images named <code>run0101_xes.png</code> work too.</li>
-      <li><b>Stacks.</b> <code>stacks/</code> folders (any capitalization), at the top or inside a <code>figures</code> folder. Each subfolder is a row of figures in the Stacks tab; a subfolder named after a stack (<code>stack01/</code>) is shown with that stack. In layout 3, the non-run folders next to the runs are rows as well.</li>
+      <li><b>Stacks.</b> <code>stacks/</code> folders (any capitalization), at the top or inside a <code>figures</code> folder. Each subfolder is a row of figures in the Stacks tab; a subfolder named after a stack (<code>stack01/</code>) is shown with that stack. In layout 3, sample folders such as <code>Water_15C_lxt/</code> next to the runs are rows as well.</li>
+      <li><b>Explore.</b> <code>explore/</code> (any capitalization) inside <code>figures/</code> or next to it: one folder per investigation, e.g. from an interactive LLM session. Its figures, a <code>.md</code> notes file and any <code>.json</code> are shown as a card in the Explore tab, newest first.</li>
+      <li><b>Stacks made elsewhere.</b> A folder in <code>stacks/</code> becomes a full stack (colour, selection, membership in the grid) when its runs are listed: a <code>"runs"</code> key in <code>stacks/&lt;name&gt;/stack.json</code>, another <code>.json</code> in the folder or <code>stacks/&lt;name&gt;.json</code>, or one entry per folder in a summary file such as <code>stacks/stacks_summary.json</code>. Run numbers (<code>[24, 25]</code>) are matched to <code>run024</code>, <code>run025</code>.</li>
       <li><b>Overview.</b> <code>overview/</code>, <code>Overview/</code>, <code>OVERVIEW/</code>… at the top or inside a <code>figures</code> folder. Images directly inside form the first row; each subfolder is its own row.</li>
-      <li><b>Ignored.</b> <code>stacks</code>, <code>overview</code> and <code>figures</code> are never treated as runs; files outside the runs folder that fit none of the above are listed as unrecognized in the status tooltip.</li>
+      <li><b>Ignored.</b> <code>stacks</code>, <code>explore</code>, <code>overview</code> and <code>figures</code> are never treated as runs; files outside the runs folder that fit none of the above are listed as unrecognized in the status tooltip.</li>
     </ul>
     <h3>Run info and stack files</h3>
     <ul>
@@ -561,6 +580,7 @@ function load(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { re
 function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 
 const JSON_RE = /\.json$/i;
+const NOTE_RE = /\.md$/i;   // notes (e.g. written by an interactive session); shown in the Explore, Stacks and folder views
 const S = { dir: null, source: null, rootName: '', files: [], jsons: [], cells: new Map(),
   items: {run: [], fig: []}, hidden: {run: new Set(), fig: new Set()}, unparsed: [], sig: '',
   meta: new Map(), metaStr: new Map(), sel: new Set(), ssig: '', stackFiles: [] };
@@ -604,11 +624,11 @@ function stacksHome(){ const L = S.layout; if (!L) return 'stacks/'; if (L.stack
   const up = d => d.replace(/[^/]+\/$/, ''); return (L.overDirs[0] ? up(L.overDirs[0]) : up(L.runs || '')) + 'stacks/'; }
 function detectLayout(paths){
   const childDirs = pre => { const m = new Map(); for (const p of paths){ if (!p.startsWith(pre)) continue; const rest = p.slice(pre.length).split('/'); if (rest.length > 1) m.set(rest[0].toLowerCase(), rest[0]); } return m; };
-  const stacksDirs = [], overDirs = [];
-  const collect = (pre, kids) => { if (kids.has('stacks')) stacksDirs.push(pre + kids.get('stacks') + '/'); if (kids.has('overview')) overDirs.push(pre + kids.get('overview') + '/'); };
+  const stacksDirs = [], overDirs = [], exploreDirs = [];
+  const collect = (pre, kids) => { if (kids.has('stacks')) stacksDirs.push(pre + kids.get('stacks') + '/'); if (kids.has('overview')) overDirs.push(pre + kids.get('overview') + '/'); if (kids.has('explore')) exploreDirs.push(pre + kids.get('explore') + '/'); };
   let runs = '', kids = childDirs(''); collect('', kids);
   for (let i = 0; i < 4 && kids.has('figures'); i++){ runs = runs + kids.get('figures') + '/'; kids = childDirs(runs); collect(runs, kids); }
-  const special = new Set(['stacks', 'overview', 'figures']);
+  const special = new Set(['stacks', 'overview', 'figures', 'explore']);
   const names = [...kids.values()].filter(n => !special.has(n.toLowerCase()));
   const pat = n => n.replace(/\d+/g, '#');
   const counts = new Map(); for (const n of names){ const k = pat(n); if (k.includes('#')) counts.set(k, (counts.get(k) || 0) + 1); }
@@ -616,24 +636,26 @@ function detectLayout(paths){
   for (const [k, c] of counts) if (c > bc || (c === bc && /run/i.test(k) && !/run/i.test(best || ''))){ best = k; bc = c; }
   if (bc < 2) best = null;                                         // no clear run-name pattern: every folder is a run
   const stackFolders = best ? names.filter(n => pat(n) !== best).map(n => runs + n + '/') : [];
-  return {runs, stacksDirs, overDirs, stackFolders, runPattern: best};
+  return {runs, stacksDirs, overDirs, exploreDirs, stackFolders, runPattern: best};
 }
 function reparse(){
   const re = compileRe();
   const cells = new Map(), runs = new Set(), figs = new Set(), un = [];
-  const L = S.layout = detectLayout(S.files.map(f => f.path).concat((S.jsons || []).map(f => f.path)));
-  S.stackFigs = new Map(); S.overFigs = new Map();     // folder ('' = top level) -> [{fig, entry}]
-  S.stackDirs = new Map();                             // stacks row -> its folder path (for the folder's own .json files)
+  const L = S.layout = detectLayout(S.files.map(f => f.path).concat((S.jsons || []).map(f => f.path), (S.notes || []).map(f => f.path)));
+  S.stackFigs = new Map(); S.overFigs = new Map(); S.exploreFigs = new Map();   // folder ('' = top level) -> [{fig, entry}]
+  S.stackDirs = new Map(); S.overDirsMap = new Map(); S.exploreDirs = new Map(); // row -> its folder path (for the folder's own .json/.md files)
   const addTo = (m, group, fig, f) => { if (!m.has(group)) m.set(group, []); m.get(group).push({fig, entry: f}); };
   const stem = x => x.replace(/\.[^.]+$/, '');
   for (const f of S.files){
     const p = f.path;
     const od = L.overDirs.find(d => p.startsWith(d)), sd = L.stacksDirs.find(d => p.startsWith(d)), fd = L.stackFolders.find(d => p.startsWith(d));
-    if (od || sd){                                    // overview/ or stacks/: files directly inside = '' row, each subfolder = a row
-      const rest = p.slice((od || sd).length).split('/'), group = rest.length > 1 ? rest[0] : '';
-      if (sd && group.toLowerCase() === 'overview') continue;
-      if (sd) S.stackDirs.set(group, group ? sd + group + '/' : sd);
-      addTo(od ? S.overFigs : S.stackFigs, group, stem((rest.length > 1 ? rest.slice(1) : rest).join('/')), f);
+    const xd = (L.exploreDirs || []).find(d => p.startsWith(d));
+    if (od || sd || xd){                              // overview/, stacks/ or explore/: files directly inside = '' row, each subfolder = a row
+      const base = xd || od || sd, rest = p.slice(base.length).split('/'), group = rest.length > 1 ? rest[0] : '';
+      if (!xd && sd && /^(overview|explore)$/i.test(group)) continue;
+      const [figs, dirs] = xd ? [S.exploreFigs, S.exploreDirs] : od ? [S.overFigs, S.overDirsMap] : [S.stackFigs, S.stackDirs];
+      dirs.set(group, group ? base + group + '/' : base);
+      addTo(figs, group, stem((rest.length > 1 ? rest.slice(1) : rest).join('/')), f);
       continue;
     }
     if (fd){                                          // a non-run folder next to the runs: stacked data, one row
@@ -647,7 +669,14 @@ function reparse(){
     if (cfg.swap) [run, fig] = [fig, run];
     cells.set(key(run, fig), f); runs.add(run); figs.add(fig);
   }
-  for (const m of [S.stackFigs, S.overFigs]) for (const list of m.values()) list.sort((a, b) => coll.compare(a.fig, b.fig));
+  for (const m of [S.stackFigs, S.overFigs, S.exploreFigs]) for (const list of m.values()) list.sort((a, b) => coll.compare(a.fig, b.fig));
+  // investigations in explore/ may hold only notes or .json; notes outside these folders are listed as unrecognized
+  S.noteOrphans = [];
+  for (const f of [...(S.notes || []), ...(S.jsons || [])]){
+    const xd = (L.exploreDirs || []).find(d => f.path.startsWith(d));
+    if (xd){ const rest = f.path.slice(xd.length).split('/'); if (rest.length > 1 && !S.exploreDirs.has(rest[0])) S.exploreDirs.set(rest[0], xd + rest[0] + '/'); continue; }
+    if (NOTE_RE.test(f.path) && ![...L.stacksDirs, ...L.overDirs, ...L.stackFolders].some(d => f.path.startsWith(d))) S.noteOrphans.push(f.path);
+  }
   S.cells = cells; S.unparsed = un;
   S.items.run = [...runs].sort(coll.compare);
   S.items.fig = [...figs].sort(coll.compare);
@@ -669,6 +698,7 @@ async function ingest(files){
   S.sig = sig; S.ssig = ssig; S.stackFiles = stk;
   S.files = main.filter(f => IMG.test(f.path));
   S.jsons = main.filter(f => JSON_RE.test(f.path));
+  S.notes = main.filter(f => NOTE_RE.test(f.path));
   reparse();
   await loadMeta();
   await loadStacks(stk);
@@ -756,7 +786,7 @@ function metaHTML(run){ return `<div class="meta">${metaInner(run)}</div>`; }
    folder named "figures" (any capitalization), only figures/, stacks/ and overview/ at that level are read; everything
    else there is ignored (listed in the ? tab). E.g. 2610_swissfel/{figures,stacks,overview} or
    XCS10163212226/figures/{figures,stacks,overview}. Levels without a figures folder are read completely. */
-const KEEP_DIRS = new Set(['figures', 'stacks', 'overview']);
+const KEEP_DIRS = new Set(['figures', 'stacks', 'overview', 'explore']);
 async function scanDir(dir){
   const out = [], skipped = [], ignored = []; out.skipped = skipped; out.ignored = ignored;   // skipped: not image/.json; ignored: left out next to figures/
   async function walk(d, prefix, depth, chain){
@@ -767,7 +797,7 @@ async function scanDir(dir){
       const p = prefix ? prefix + '/' + h.name : h.name, low = h.name.toLowerCase();
       if (prune && !(h.kind === 'directory' && KEEP_DIRS.has(low))){ ignored.push(p + (h.kind === 'directory' ? '/' : '')); continue; }
       if (h.kind === 'directory'){ if (depth < 7) jobs.push(walk(h, p, depth + 1, prune && low === 'figures')); }
-      else if (IMG.test(h.name) || JSON_RE.test(h.name)) jobs.push(h.getFile().then(file => out.push({path: p, file}), () => {}));
+      else if (IMG.test(h.name) || JSON_RE.test(h.name) || NOTE_RE.test(h.name)) jobs.push(h.getFile().then(file => out.push({path: p, file}), () => {}));
       else skipped.push(p);
     }
     await Promise.all(jobs);
@@ -784,7 +814,7 @@ function keepFilter(paths){
     for (const p of paths) if (p.startsWith(pre)){ const r = p.slice(pre.length).split('/'); kids.set(r.length > 1 ? r[0] + '/' : r[0], r.length > 1); }
     const fig = [...kids.keys()].find(k => k.toLowerCase() === 'figures/');
     if (!fig){ keep.push(pre); break; }
-    for (const k of kids.keys()){ const low = k.toLowerCase(); if (low === 'stacks/' || low === 'overview/') keep.push(pre + k); else if (k !== fig) drop.push(pre + k); }
+    for (const k of kids.keys()){ const low = k.toLowerCase(); if (low === 'stacks/' || low === 'overview/' || low === 'explore/') keep.push(pre + k); else if (k !== fig) drop.push(pre + k); }
     pre += fig;
   }
   return {ok: p => keep.some(k => p.startsWith(k)), ignored: drop};
@@ -1257,7 +1287,10 @@ $('#lb').addEventListener('click', ev => {
   else if (a === 'hiderun') hideCur('run');
 });
 document.addEventListener('keydown', ev => {
-  if (ev.key === 'Escape' && $('#lb').hidden && cfg.tab === 'stacks' && S.openFolder != null && !ev.target.closest?.('input, select, textarea')){ closeFolder(); return; }
+  if (ev.key === 'Escape' && $('#lb').hidden && !ev.target.closest?.('input, select, textarea')){
+    if (cfg.tab === 'stacks' && S.openFolder != null){ closeFolder(); return; }
+    if (cfg.tab === 'explore' && S.openExplore != null){ closeExplore(); return; }
+  }
   if (!$('#lb').hidden && !cur && gl){
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp'){ ev.preventDefault(); stepGL(-1); }
     else if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown'){ ev.preventDefault(); stepGL(1); }
@@ -1290,8 +1323,9 @@ $('#dirInput').onchange = async ev => {
   const rel = f => f.webkitRelativePath.split('/').slice(1).join('/') || f.name;
   const listed = fl.filter(f => !f.webkitRelativePath.split('/').some(p => p.startsWith('.')));
   const kf = keepFilter(listed.map(rel)), kept = listed.filter(f => kf.ok(rel(f)));
-  const files = kept.filter(f => IMG.test(f.name) || JSON_RE.test(f.name)).map(f => ({path: rel(f), file: f}));
-  files.skipped = kept.filter(f => !(IMG.test(f.name) || JSON_RE.test(f.name))).map(rel);
+  const usable = f => IMG.test(f.name) || JSON_RE.test(f.name) || NOTE_RE.test(f.name);
+  const files = kept.filter(usable).map(f => ({path: rel(f), file: f}));
+  files.skipped = kept.filter(f => !usable(f)).map(rel);
   files.ignored = kf.ignored;
   await ingest(files); render();
   $('#rescanBtn').disabled = false; $('#rescanBtn').title = 'Pick the folder again to pick up new figures';
@@ -1324,9 +1358,10 @@ $('#size').closest('label').addEventListener('dblclick', () => { getSelection()?
 // Stacks tab with a stack selected (or a folder open): largest figure size at which it fits on the screen
 function fitStackScreen(){
   if (cfg.tab === 'runs') return false;
-  if (cfg.tab !== 'stacks') return true;           // Overview / help: nothing to fit
-  const view = $('#stackView');
-  const sel = S.openFolder != null ? view.querySelector('.sf-wrap') : S.focusStack ? view.querySelector(`.sv-stack[data-stack="${S.focusStack}"]`) : null;
+  if (cfg.tab !== 'stacks' && cfg.tab !== 'explore') return true;   // Overview / help: nothing to fit
+  const ex = cfg.tab === 'explore', open = ex ? S.openExplore : S.openFolder;
+  const view = $(ex ? '#exploreView' : '#stackView');
+  const sel = open != null ? view.querySelector('.sf-wrap') : ex ? null : S.focusStack ? view.querySelector(`.sv-stack[data-stack="${S.focusStack}"]`) : null;
   const target = sel || view;                      // no stack selected: fit the one-row cards to the page width only
   const imgs = [...target.querySelectorAll('img')];
   imgs.forEach(i => { i.loading = 'eager'; });
@@ -1334,7 +1369,7 @@ function fitStackScreen(){
   ready.then(() => {
     const root = document.documentElement.style, min = +$('#size').min, max = +$('#size').max;
     const fits = () => {
-      const top = S.openFolder != null ? target.offsetTop : 8;
+      const top = open != null ? target.offsetTop : 8;
       if (sel && target.offsetHeight > view.clientHeight - top - 12) return false;
       if (target.scrollWidth > target.clientWidth + 1) return false;
       return [...target.querySelectorAll('.sv-body, .fr-strip')].every(x => x.scrollWidth <= x.clientWidth + 1);
@@ -1342,7 +1377,7 @@ function fitStackScreen(){
     let lo = min, hi = max;
     while (hi - lo > 2){ const mid = Math.floor((lo + hi) / 2); root.setProperty('--w', mid + 'px'); if (fits()) lo = mid; else hi = mid; }
     setSize(lo); saveCfg();
-    if (S.openFolder != null) view.scrollTop = 0; else if (sel) target.scrollIntoView({block: 'start'});
+    if (open != null) view.scrollTop = 0; else if (sel) target.scrollIntoView({block: 'start'});
   });
   return true;
 }
@@ -1579,9 +1614,9 @@ const stacksOf = run => runStack.get(run) || [];
 const sKey = () => 'xgrid:stacks:' + S.rootName;
 const OWN_KEYS = new Set(['stack', 'name', 'comments', 'comment', 'analysis', 'runs', 'n_runs', 'folder', 'created', 'modified', 'run_info', 'figures']);
 const getStack = id => ST.list.find(s => s.id === id) || null;
-const stackNum = st => +((/\d+/.exec(st.id) || [0])[0]);
+const stackNum = st => st.derived ? st.num : +((/\d+/.exec(st.id) || [0])[0]);
 // short label shown everywhere: stack number, plus "_name" if it has one (stack02 named lxt1-2ps -> 2_lxt1-2ps)
-const stackLabel = st => st.name ? `${stackNum(st)}_${st.name}` : String(stackNum(st));
+const stackLabel = st => st.derived ? st.folderName : st.name ? `${stackNum(st)}_${st.name}` : String(stackNum(st));
 function stackColor(st){
   const h = Math.round((stackNum(st) * 137.508 + 195) % 360);
   return {bg: `hsl(${h} 70% 91%)`, stripe: `hsl(${h} 65% 84%)`, mid: `hsl(${h} 55% 60%)`, dk: `hsl(${h} 50% 30%)`};
@@ -1613,13 +1648,57 @@ async function loadStacks(files){
     try { out.set(id, parseStack(id, f.path, JSON.parse(await f.file.text()), f.file.lastModified)); }
     catch { ST.bad.push(f.path); }
   }
+  await deriveStacks(out);
   // keep our in-memory version if it has unsaved edits, or if we wrote it ourselves after the file on disk was last changed
   for (const m of ST.list){
     const fs = out.get(m.id);
     if (m.dirty || (fs && m.savedAt && fs.fileLM <= m.savedAt)) out.set(m.id, m);
   }
-  ST.list = [...out.values()].sort((a, b) => coll.compare(a.id, b.id));
+  ST.list = [...out.values()].sort((a, b) => (a.derived ? 1 : 0) - (b.derived ? 1 : 0) || coll.compare(a.id, b.id));
   rebuildRunStack(); persistLocal();
+}
+/* Stacks made outside Run Navigator (e.g. by an agent): a folder in stacks/ whose runs are listed in a .json
+   - stacks/<name>/stack.json (written by Run Navigator when such a stack is edited), any other .json in that folder,
+     or stacks/<name>.json, with a "runs" key (list of run names or numbers, or "run024, run025"), or
+   - a summary file directly in stacks/ (e.g. stacks_summary.json) with one entry per folder: {"<name>": {"runs": [24, 25], "label": …}}
+   Run numbers are matched to the runs in the grid (24 -> run024). These stacks get colours, membership and selection
+   like stackNN.json stacks; their label is the folder name, and editing one saves stacks/<name>/stack.json. */
+async function deriveStacks(out){
+  const L = S.layout; if (!L || !S.items.run.length) return;
+  const byNum = new Map(); for (const r of S.items.run){ const n = lastNum(r); if (n != null && !byNum.has(n)) byNum.set(n, r); }
+  const known = new Set(S.items.run);
+  const toRun = x => { const v = String(x).trim(); if (known.has(v)) return v; const n = lastNum(v); return n == null ? undefined : byNum.get(n); };
+  const runList = r => (Array.isArray(r) ? r : String(r ?? '').split(/[,;\s]+/)).map(toRun).filter(Boolean);
+  const raw = async f => { try { const d = JSON.parse(await f.file.text()); return d && typeof d === 'object' && !Array.isArray(d) ? d : null; } catch { return null; } };
+  const jsons = (S.jsons || []).filter(f => L.stacksDirs.some(d => f.path.startsWith(d)) || L.stackFolders.some(d => f.path.startsWith(d)));
+  const defs = new Map();   // folder name -> {d, file}
+  const offer = (name, d, file, prio) => { const o = defs.get(name); if (!o || prio > o.prio) defs.set(name, {d, file, prio}); };
+  for (const f of jsons){
+    const parts = f.path.split('/'), fname = parts.at(-1), stem = fname.replace(/\.json$/i, '');
+    const sd = L.stacksDirs.find(d => f.path.startsWith(d)), fd = L.stackFolders.find(d => f.path.startsWith(d));
+    const rel = sd ? f.path.slice(sd.length).split('/') : null;
+    const d = await raw(f); if (!d) continue;
+    if (fd || (rel && rel.length > 1)){                         // a .json inside a stack folder
+      const name = fd ? fd.slice(L.runs.length, -1) : rel[0];
+      if (d.runs != null) offer(name, d, f, /^stack\.json$/i.test(fname) ? 3 : 2);
+    } else if (rel){                                           // directly in stacks/: one stack, or a summary of many
+      if (d.runs != null) offer(stem, d, f, 2);
+      else for (const [k, v] of Object.entries(d)) if (v && typeof v === 'object' && !Array.isArray(v) && v.runs != null) offer(k, v, null, 1);
+    }
+  }
+  const names = [...defs.keys()].sort(coll.compare);
+  names.forEach((name, i) => {
+    const id = name.toLowerCase(), def = defs.get(name);
+    if (out.has(id) || ST.deleted.includes(id) || STACK_RE.test(name + '.json')) return;
+    const runs = [...new Set(runList(def.d.runs))]; if (!runs.length) return;
+    const own = def.file && /^stack\.json$/i.test(def.file.path.split('/').pop());
+    const st = parseStack(id, own ? def.file.path : null, {...def.d, runs}, def.file?.file.lastModified || 0);
+    st.derived = true; st.folderName = name; st.num = 101 + i;
+    st.name = String(def.d.name ?? def.d.label ?? '');
+    st.comments = String(def.d.comments ?? def.d.comment ?? def.d.description ?? '');
+    st.savePath = (S.stackDirs.get(name) || (stacksHome() + name + '/')) + 'stack.json';
+    out.set(id, st);
+  });
 }
 function stackJSON(st){
   const runs = [...st.runs].sort(coll.compare);
@@ -1648,7 +1727,7 @@ async function dirFor(root, path, create){
   return [d, name];
 }
 async function writeStack(root, st){
-  const ver = st.ver, path = st.path || `${stacksHome()}${st.id}.json`;
+  const ver = st.ver, path = st.path || st.savePath || `${stacksHome()}${st.id}.json`;
   const [d, name] = await dirFor(root, path, true);
   const w = await (await d.getFileHandle(name, {create: true})).createWritable();
   await w.write(JSON.stringify(stackJSON(st), null, 2) + '\n'); await w.close();
@@ -1681,7 +1760,7 @@ function download(st){
 
 /* membership */
 function nextStackId(){
-  const nums = [...ST.list.map(stackNum), ...ST.deleted.map(d => +((/\d+/.exec(d) || [0])[0]))];
+  const nums = [...ST.list.filter(s => !s.derived).map(stackNum), ...ST.deleted.map(d => +((/\d+/.exec(d) || [0])[0]))];
   return 'stack' + String(Math.max(0, ...nums) + 1).padStart(2, '0');
 }
 function changeMembership(runs, st, add){   // add=false with st=null removes the runs from every stack
@@ -1830,7 +1909,7 @@ function openStackEd(id){ if ($('#stacks').hidden) setBar('stacks', true); ST.ed
 function fillStackEd(){
   const st = getStack(ST.editing); if (!st){ $('#stackEd').hidden = true; ST.editing = null; return; }
   $('#seSwatch').style.background = stackColor(st).mid;
-  $('#seId').textContent = (st.path || `${stacksHome()}${st.id}.json`) + (st.dirty ? ' (unsaved)' : '');
+  $('#seId').textContent = (st.path || st.savePath || `${stacksHome()}${st.id}.json`) + (st.dirty ? ' (unsaved)' : '');
   if (document.activeElement !== $('#seName')) $('#seName').value = st.name;
   if (document.activeElement !== $('#seComments')) $('#seComments').value = st.comments;
   if (document.activeElement !== $('#seAnalysis')) $('#seAnalysis').value = st.analysis || '';
@@ -1883,15 +1962,27 @@ $('#seDelete').onclick = async () => {
 
 /* ---------- figure selection (shift-click) + open as grid in a new tab ---------- */
 S.figSel = new Set();   // keys run\0fig
+S.looseSel = new Map(); // figures outside the grid (Stacks, Explore, Overview): 'L\0' + path -> {row, fig, entry}
+// Shift-click in the Stacks, Explore and Overview tabs: pick figures for "Open as grid in new tab"
+function selectTabImg(img){
+  if (img.dataset.run){ toggleFigSel(img); return; }
+  const x = groupItem(img); if (!x) return;
+  const src = img.dataset.gsrc, g = decodeURIComponent(img.dataset.group), k = 'L\u0000' + x.entry.path;
+  const row = src === 'overview' ? (g ? 'overview/' + g : 'overview') : (g || src);
+  const fig = g && x.fig.startsWith(g + '_') ? x.fig.slice(g.length + 1) : x.fig;   // NM_10uJ_01_Diff_2D -> 01_Diff_2D, so stacks line up
+  S.looseSel.has(k) ? S.looseSel.delete(k) : S.looseSel.set(k, {row, fig, entry: x.entry});
+  document.querySelectorAll('img[data-gsrc]').forEach(i => { const y = groupItem(i); if (y && y.entry.path === x.entry.path) i.classList.toggle('fsel', S.looseSel.has(k)); });
+  updateFigBar();
+}
 function toggleFigSel(img){
   const k = key(img.dataset.run, img.dataset.fig);
   S.figSel.has(k) ? S.figSel.delete(k) : S.figSel.add(k);
-  img.closest('td').classList.toggle('fsel', S.figSel.has(k));
+  document.querySelectorAll('img[data-run]').forEach(i => { if (i.dataset.run === img.dataset.run && i.dataset.fig === img.dataset.fig) i.closest('td')?.classList.toggle('fsel', S.figSel.has(k)); });
   updateFigBar();
 }
-function clearFigSel(){ S.figSel.clear(); document.querySelectorAll('#grid td.fsel').forEach(td => td.classList.remove('fsel')); updateFigBar(); }
+function clearFigSel(){ S.figSel.clear(); S.looseSel.clear(); document.querySelectorAll('.fsel').forEach(e => e.classList.remove('fsel')); updateFigBar(); }
 function updateFigBar(){
-  const n = [...S.figSel].filter(k => S.cells.has(k)).length;
+  const n = [...S.figSel].filter(k => S.cells.has(k)).length + S.looseSel.size;
   $('#figBar').hidden = !n;
   $('#figCount').textContent = `${n} figure${n === 1 ? '' : 's'} selected`;
 }
@@ -1899,7 +1990,8 @@ $('#figClear').onclick = clearFigSel;
 $('#figOpen').onclick = openFigGrid;
 const readDataURL = async f => { const b = f.url ? await f.blob() : f; return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); };
 async function openFigGrid(){
-  const cells = [...S.figSel].map(k => { const [run, fig] = k.split('\u0000'); return {run, fig, k, e: S.cells.get(k)}; }).filter(c => c.e);
+  const cells = [...S.figSel].map(k => { const [run, fig] = k.split('\u0000'); return {run, fig, k, e: S.cells.get(k)}; }).filter(c => c.e)
+    .concat([...S.looseSel].map(([k, v]) => ({run: v.row, fig: v.fig, k, e: v.entry})));
   if (!cells.length) return;
   const win = window.open('', '_blank');   // must open synchronously in the click, or pop-up blockers stop it
   if (!win){ alert('The browser blocked the new tab. Please allow pop-ups for this page.'); return; }
@@ -1909,8 +2001,9 @@ async function openFigGrid(){
   try { urls = await Promise.all(cells.map(c => readDataURL(c.e.file))); }
   catch (e){ win.document.body.textContent = 'Could not read the figures: ' + e.message; return; }
   const src = new Map(cells.map((c, i) => [c.k, urls[i]]));
-  const runs = S.items.run.filter(r => cells.some(c => c.run === r));
-  const figs = S.items.fig.filter(f => cells.some(c => c.fig === f));
+  const looseRows = [...new Set([...S.looseSel.values()].map(v => v.row))], looseFigs = [...new Set([...S.looseSel.values()].map(v => v.fig))].sort(coll.compare);
+  const runs = [...S.items.run.filter(r => cells.some(c => c.run === r)), ...looseRows.filter(r => !S.items.run.includes(r))];
+  const figs = [...S.items.fig.filter(f => cells.some(c => c.fig === f)), ...looseFigs.filter(f => !S.items.fig.includes(f))];
   const runHead = r => {
     const info = [...stacksOf(r).length ? [['stack', stacksOf(r).map(stackLabel).join(', ')]] : [], ...shownMeta(r)];
     return `<b>${esc(r)}</b>` + (info.length ? `<div class="meta">${info.map(([k, v]) => `<span class="k">${esc(k)}:</span><span>${esc(v)}</span>`).join('')}</div>` : '');
@@ -1962,7 +2055,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#big').style.disp
 
 /* ---------- reset (keeps the folder, saved selections, stacks and parsing pattern) ---------- */
 function resetView(){
-  S.hidden.run.clear(); S.hidden.fig.clear(); S.kw = []; S.sel.clear(); S.figSel.clear(); lastSel = null; S.lastView = null;
+  S.hidden.run.clear(); S.hidden.fig.clear(); S.kw = []; S.sel.clear(); S.figSel.clear(); S.looseSel?.clear(); lastSel = null; S.lastView = null;
   document.querySelectorAll('aside .q').forEach(q => { q.value = ''; });
   document.querySelectorAll('.enterHint').forEach(e => { e.hidden = true; });
   ST.target = null; persistLocal();
@@ -2263,13 +2356,14 @@ function initHost(){
 
 
 /* ---------- tabs: Runs (the grid), Stacks, Overview ---------- */
-cfg.tab = ['runs', 'stacks', 'overview'].includes(cfg.tab) ? cfg.tab : 'runs';   // help is never restored on reload
+cfg.tab = ['runs', 'stacks', 'explore', 'overview'].includes(cfg.tab) ? cfg.tab : 'runs';   // help is never restored on reload
 function setTab(t){
   cfg.tab = t; saveCfg();
   document.querySelectorAll('#tabs .tab').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
   $('#gridWrap').hidden = t !== 'runs';
   $('#stackView').hidden = t !== 'stacks';
   $('#overView').hidden = t !== 'overview';
+  $('#exploreView').hidden = t !== 'explore';
   $('#helpView').hidden = t !== 'help';
   document.querySelector('main > aside').hidden = t !== 'runs';   // the sidebar (figure/run filters) belongs to the Runs tab
   renderTab();
@@ -2278,6 +2372,7 @@ document.querySelectorAll('#tabs .tab').forEach(b => b.onclick = () => setTab(b.
 function renderTab(){
   if (cfg.tab === 'stacks') renderStackView();
   else if (cfg.tab === 'overview') renderOverview();
+  else if (cfg.tab === 'explore') renderExploreView();
   else if (cfg.tab === 'help') renderHelp();
 }
 function renderHelp(){
@@ -2287,7 +2382,7 @@ function renderHelp(){
   const nStackRows = (S.stackFigs || new Map()).size, nOver = (S.overFigs || new Map()).size;
   el.innerHTML = `<b>Your folder:</b> runs in ${c(L.runs)} (${S.items.run.length} runs${L.runPattern ? `, pattern <code>${esc(L.runPattern)}</code>` : ''}) · ` +
     `stacks ${L.stacksDirs.length ? L.stacksDirs.map(c).join(', ') : 'folder: none'}${L.stackFolders.length ? ` + ${L.stackFolders.length} stacked-data folder${L.stackFolders.length > 1 ? 's' : ''} next to the runs` : ''} (${nStackRows} row${nStackRows === 1 ? '' : 's'}) · ` +
-    `overview ${L.overDirs.length ? L.overDirs.map(c).join(', ') : 'none'} (${nOver} row${nOver === 1 ? '' : 's'}) · new stacks saved to ${c(stacksHome())}` +
+    `explore ${(L.exploreDirs || []).length ? L.exploreDirs.map(c).join(', ') + ` (${(S.exploreDirs || new Map()).size} investigation${(S.exploreDirs || new Map()).size === 1 ? '' : 's'})` : 'none'} · ` + `overview ${L.overDirs.length ? L.overDirs.map(c).join(', ') : 'none'} (${nOver} row${nOver === 1 ? '' : 's'}) · new stacks saved to ${c(stacksHome())}` +
     unrecognizedText() + ignoredText() +
     (/^figures$/i.test(S.rootName || '') ? '<br><b>Tip:</b> you opened a folder named <code>figures</code>. Open the experiment folder above it instead (e.g. <code>2610_swissfel/</code>): saved selections, hidden items and stacks are remembered per folder name, so experiments that all open as <code>figures</code> would share them.' : '');
 }
@@ -2298,7 +2393,7 @@ function ignoredText(){
 }
 // files that end up nowhere: names if fewer than 10, else counts per file type (if fewer than 10 types), else one count
 function unrecognizedText(){
-  const all = [...(S.unparsed || []), ...(S.skipped || [])].sort(coll.compare);
+  const all = [...(S.unparsed || []), ...(S.skipped || []), ...(S.noteOrphans || [])].sort(coll.compare);
   if (!all.length) return ' · no unrecognized files';
   const red = x => ` · <span style="color:#b00020">${x}</span>`;
   if (all.length < 10) return red('unrecognized: ' + all.map(p => `<code>${esc(p)}</code>`).join(', '));
@@ -2313,20 +2408,26 @@ function infoLines(run){
   const m = shownMeta(run); if (!m.length) return '';
   return '<div class="meta">' + m.map(([k, v]) => `<span class="k">${esc(k)}:</span><span class="v">${esc(v)}</span>`).join('') + '</div>';
 }
-// one row of figures from a folder group; src = 'stacks' | 'overview', group = folder name ('' = top level)
-function figRow(src, group, label, inner){
-  const list = (src === 'stacks' ? S.stackFigs : S.overFigs).get(group) || [];
-  const open = src === 'stacks' ? ` data-folder="${encodeURIComponent(group)}" title="Open this folder full size"` : '';
-  return `<div class="fr${inner ? ' inner' : ''}"><div class="fr-head${open ? ' clk' : ''}"${open}><b>${esc(label)}</b><span>${list.length} figure${list.length === 1 ? '' : 's'}</span>${open ? '<span class="go">⤢ open</span>' : ''}</div><div class="fr-strip">` +
+// figure groups by source: 'stacks' | 'explore' | 'overview'; group = folder name ('' = top level)
+const GMAP = src => (src === 'stacks' ? S.stackFigs : src === 'explore' ? S.exploreFigs : S.overFigs) || new Map();
+const GDIR = src => (src === 'stacks' ? S.stackDirs : src === 'explore' ? S.exploreDirs : S.overDirsMap) || new Map();
+const GTOP = {stacks: 'stacks/ (top level)', explore: 'explore/ (top level)', overview: 'Overview/'};
+// one row of figures from a folder group
+function figRow(src, group, label, inner, desc){
+  const list = GMAP(src).get(group) || [];
+  const open = src !== 'overview' ? ` data-folder="${encodeURIComponent(group)}" title="Open this folder full size"` : '';
+  return `<div class="fr${inner ? ' inner' : ''}"><div class="fr-head${open ? ' clk' : ''}"${open}><b>${esc(label)}</b><span>${list.length} figure${list.length === 1 ? '' : 's'}</span>${open ? '<span class="go">⤢ open</span>' : ''}</div>${desc ?? ''}<div class="fr-strip">` +
     list.map((x, i) => `<figure><img data-gsrc="${src}" data-group="${encodeURIComponent(group)}" data-i="${i}" alt="${esc(x.fig)}" title="${esc(x.fig)}" loading="lazy"><figcaption>${esc(x.fig)}</figcaption></figure>`).join('') + '</div></div>';
 }
 function fillGroupImgs(el){
   el.querySelectorAll('img[data-gsrc]').forEach(img => {
-    const m = img.dataset.gsrc === 'stacks' ? S.stackFigs : S.overFigs;
-    const x = (m.get(decodeURIComponent(img.dataset.group)) || []).at(Number(img.dataset.i));
-    if (x) img.src = urlFor(x.entry);
+    const x = groupItem(img);
+    if (x){ img.src = urlFor(x.entry); img.classList.toggle('fsel', S.looseSel.has('L\u0000' + x.entry.path)); }
   });
-  el.querySelectorAll('img[data-run]').forEach(img => { const e = S.cells.get(key(img.dataset.run, img.dataset.fig)); if (e) img.src = urlFor(e); });
+  el.querySelectorAll('img[data-run]').forEach(img => {
+    const k = key(img.dataset.run, img.dataset.fig), e = S.cells.get(k); if (e) img.src = urlFor(e);
+    img.closest('td')?.classList.toggle('fsel', S.figSel.has(k));
+  });
 }
 /* full-size view from the Stacks / Overview tabs: ← → step through the figures of the same stack (or folder row) */
 let gl = null;
@@ -2337,6 +2438,7 @@ function groupLB(img){
   cur = null; $('#lb').hidden = false; showGL();
 }
 function looseLB(img){ groupLB(img); }
+function groupItem(img){ return (GMAP(img.dataset.gsrc).get(decodeURIComponent(img.dataset.group)) || []).at(Number(img.dataset.i)); }
 function showGL(){
   const x = gl.imgs[gl.i], pos = gl.imgs.length > 1 ? `   (${gl.i + 1}/${gl.imgs.length}, ← →)` : '';
   const row = x.closest('.fr')?.querySelector('.fr-head b')?.textContent;
@@ -2347,38 +2449,83 @@ function showGL(){
 function stepGL(d){ if (!gl || !gl.imgs.length) return; gl.i = (gl.i + d + gl.imgs.length) % gl.imgs.length; showGL(); }
 function stackForFolder(g){ return ST.list.find(st => st.id === (g || '').toLowerCase()); }
 function closeFolder(){ S.openFolder = null; S.focusStack = null; renderStackView(); }
+function openExplore(g){ S.openExplore = g; renderExploreView(); $('#exploreView').scrollTop = 0; }
+function closeExplore(){ S.openExplore = null; renderExploreView(); }
+// light markdown: headings and **bold** in bold, `code`, everything else as plain text with line breaks kept
+function mdLite(t){ return esc(t).replace(/^#{1,6}\s+(.*)$/gm, '<b>$1</b>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>'); }
+const folderFiles = (list, dir, g) => (list || []).filter(f => dir && f.path.startsWith(dir) && (g || !f.path.slice(dir.length).includes('/'))).sort((a, b) => coll.compare(a.path, b.path));
 function openFolder(g){
   S.openFolder = g;
   const st = stackForFolder(g); if (st){ ST.target = st.id; S.focusStack = st.id; persistLocal(); renderStacks(); }
   renderStackView(); $('#stackView').scrollTop = 0;
 }
 // one stacks folder, full size: its figures wrapped to fill the page, its .json key/value pairs (and the stack's info) on the left
-function renderFolderView(el, g){
-  const list = S.stackFigs.get(g) || [], st = stackForFolder(g), dir = S.stackDirs.get(g) || '', label = g ? g + '/' : 'stacks/ (top level)';
+function renderFolderView(el, g, src = 'stacks'){
+  const list = GMAP(src).get(g) || [], st = src === 'stacks' ? stackForFolder(g) : null, dir = GDIR(src).get(g) || '', label = g ? g + '/' : GTOP[src];
+  const isOpen = () => (src === 'explore' ? S.openExplore : S.openFolder) === g;
   const c = st ? stackColor(st) : null, sruns = st ? st.runs.filter(r => S.items.run.includes(r)).sort(coll.compare) : [];
-  let h = `<div class="sf-bar"><button id="sfBack" title="Back to all stacks (Esc)">← All stacks</button><h2>${esc(label)}</h2><span class="sub">${list.length} figure${list.length === 1 ? '' : 's'}</span>` +
+  let h = `<div class="sf-bar"><button id="sfBack" title="Back (Esc)">← All ${src === 'explore' ? 'investigations' : 'stacks'}</button><h2>${esc(label)}</h2><span class="sub">${list.length} figure${list.length === 1 ? '' : 's'}</span>` +
     (st ? `<span class="chip" style="background:${c.bg};color:${c.dk}"><span class="sw" style="width:10px;height:10px;border-radius:3px;background:${c.mid}"></span>${esc(stackLabel(st))}</span>` : '') + '</div>';
   h += `<div class="sf-wrap"><div class="sf-info" id="sfInfo">` +
     (st ? `<h4>Stack ${esc(st.id)}</h4><div class="meta">` + [['name', st.name], ['runs', `${sruns.length}: ${sruns.join(', ')}`], ['comments', st.comments], ['analysis', st.analysis]]
       .filter(([, v]) => v).map(([k, v]) => `<span class="k">${esc(k)}:</span><span class="v">${esc(v)}</span>`).join('') + '</div>' : '') +
-    `<div id="sfJson"><p class="note" style="font-size:12px;margin:6px 0 0">${st ? '' : 'Reading .json files…'}</p></div></div>` +
+    `<div id="sfNotes"></div><div id="sfJson"><p class="note" style="font-size:12px;margin:6px 0 0">${st ? '' : 'Reading .json files…'}</p></div></div>` +
     `<div class="sf-figs sv-folder"><h3 hidden>${esc(label)}</h3>` +
-    list.map((x, i) => `<figure><img data-gsrc="stacks" data-group="${encodeURIComponent(g)}" data-i="${i}" alt="${esc(x.fig)}" title="${esc(x.fig)}" loading="lazy"><figcaption>${esc(x.fig)}</figcaption></figure>`).join('') + '</div></div>';
+    list.map((x, i) => `<figure><img data-gsrc="${src}" data-group="${encodeURIComponent(g)}" data-i="${i}" alt="${esc(x.fig)}" title="${esc(x.fig)}" loading="lazy"><figcaption>${esc(x.fig)}</figcaption></figure>`).join('') + '</div></div>';
   el.innerHTML = h; fillGroupImgs(el);
-  // the folder's own .json files (subfolders included; for the top level of stacks/ only the files directly inside)
-  const js = (S.jsons || []).filter(f => dir && f.path.startsWith(dir) && (g || !f.path.slice(dir.length).includes('/'))).sort((a, b) => coll.compare(a.path, b.path));
+  // the folder's own notes and .json files (subfolders included; for a top level only the files directly inside)
+  const notes = folderFiles(S.notes, dir, g);
+  if (notes.length) Promise.all(notes.map(f => f.file.text().catch(() => ''))).then(txt => {
+    const nb = $('#sfNotes'); if (!isOpen() || !nb) return;
+    nb.innerHTML = notes.map((f, i) => `<h4>${esc(f.path.slice(dir.length))}</h4><div class="sf-notes">${mdLite(txt[i])}</div>`).join('');
+  });
+  const js = folderFiles(S.jsons, dir, g);
   const box = $('#sfJson');
-  if (!js.length){ box.innerHTML = st ? '' : '<p class="note" style="font-size:12px;margin:0">No .json file in this folder. Key/value pairs from any .json placed here are listed in this panel.</p>'; if (!st) $('#sfInfo').hidden = false; return; }
+  if (!js.length){ box.innerHTML = st || notes.length ? '' : '<p class="note" style="font-size:12px;margin:0">No .json or .md file in this folder. Notes (.md) and key/value pairs from any .json placed here are listed in this panel.</p>'; return; }
   Promise.all(js.map(readJson)).then(all => {
-    if (S.openFolder !== g || !document.contains(box)) return;
+    if (!isOpen() || !document.contains(box)) return;
     box.innerHTML = js.map((f, i) => `<h4>${esc(f.path.slice(dir.length))}</h4><div class="meta">` +
       (all[i].length ? all[i].map(([k, v]) => `<span class="k">${esc(k)}:</span><span class="v">${esc(v)}</span>`).join('') : '<span class="v vonly">(empty)</span>') + '</div>').join('');
   });
 }
+/* Explore tab: investigations, typically from an interactive (LLM) session, one folder each in figures/explore/ or explore/.
+   A card per folder: title, notes (.md) or a "description" from its .json, and one row of figures; the title opens it full size. */
+function renderExploreView(){
+  const el = $('#exploreView');
+  if (!S.files.length){ el.innerHTML = '<h2>Explore</h2>' + noFolder; return; }
+  const dirs = S.exploreDirs || new Map();
+  if (S.openExplore != null){ if (dirs.has(S.openExplore)) return renderFolderView(el, S.openExplore, 'explore'); S.openExplore = null; }
+  const latest = g => { const d = dirs.get(g) || ''; let t = 0; for (const f of [...S.files, ...(S.jsons || []), ...(S.notes || [])]) if (d && f.path.startsWith(d)) t = Math.max(t, f.file.lastModified || 0); return t; };
+  const groups = [...dirs.keys()].map(g => [g, latest(g)]).sort((a, b) => (a[0] === '') - (b[0] === '') || b[1] - a[1] || coll.compare(a[0], b[0])).map(x => x[0]);
+  let h = '<h2>Explore</h2><p class="note">Investigations from interactive sessions: one folder per investigation in <code>figures/explore/</code> (or <code>explore/</code> next to <code>figures/</code>), newest first. A <code>.md</code> file or a <code>"description"</code> in a <code>.json</code> in the folder is shown as its description. Click a title to open it full size; Shift-click figures to pick them for a grid in a new tab.</p>';
+  if (!groups.length){ el.innerHTML = h + '<p class="note">No <code>explore/</code> folder found yet.</p>'; return; }
+  for (const g of groups){
+    const t = latest(g), when = t ? new Date(t).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}) : '';
+    const label = (g ? g + '/' : GTOP.explore) + (when ? '  ·  ' + when : '');
+    h += figRow('explore', g, label, false, `<div class="ex-desc" data-group="${encodeURIComponent(g)}"></div>`);
+  }
+  el.innerHTML = h; fillGroupImgs(el);
+  el.querySelectorAll('.ex-desc').forEach(async box => {
+    const g = decodeURIComponent(box.dataset.group), dir = dirs.get(g) || '';
+    const note = folderFiles(S.notes, dir, g)[0];
+    if (note){ const t = await note.file.text().catch(() => ''); box.innerHTML = mdLite(t.trim().replace(/\n\s*\n+/g, '\n').slice(0, 600)); return; }
+    for (const f of folderFiles(S.jsons, dir, g)){
+      try { const d = JSON.parse(await f.file.text()); const v = d && (d.description ?? d.summary ?? d.comments ?? d.analysis); if (v){ box.textContent = typeof v === 'string' ? v : JSON.stringify(v); return; } } catch {}
+    }
+  });
+}
+$('#exploreView').addEventListener('click', ev => {
+  const img = ev.target.closest('img');
+  if (img && ev.shiftKey){ ev.preventDefault(); selectTabImg(img); return; }
+  if (ev.target.closest('#sfBack')){ closeExplore(); return; }
+  const fh = ev.target.closest('.fr-head[data-folder]');
+  if (fh){ openExplore(decodeURIComponent(fh.dataset.folder)); return; }
+  if (img) groupLB(img);
+});
 function renderStackView(){
   const el = $('#stackView');
   if (!S.files.length){ el.innerHTML = '<h2>Stacks</h2>' + noFolder; return; }
-  if (S.openFolder != null){ if ((S.stackFigs || new Map()).has(S.openFolder)) return renderFolderView(el, S.openFolder); S.openFolder = null; }
+  if (S.openFolder != null){ if ((S.stackFigs || new Map()).has(S.openFolder)) return renderFolderView(el, S.openFolder, 'stacks'); S.openFolder = null; }
   const folders = [...(S.stackFigs || new Map()).keys()];
   const folderOf = st => folders.find(g => g.toLowerCase() === st.id);
   const used = new Set(ST.list.map(folderOf).filter(g => g !== undefined));
@@ -2394,7 +2541,7 @@ function renderStackView(){
     const editing = S.editStack === st.id, full = focus === st.id;   // full: selected stack, every row; otherwise one row
     const save = st.dirty ? (ST.writing ? ' · saving…' : ' · unsaved') : st.path ? ` · saved to ${esc(st.path)}` : '';
     h += `<section class="sv-stack${ST.target === st.id ? ' target' : ''}${folded ? ' folded' : ''}" data-stack="${esc(st.id)}"><div class="sv-head" style="background:${c.bg}" title="${folded || !focus ? 'Select this stack and show all its rows' : 'Show all stacks'}"><span class="sw" style="background:${c.mid}"></span><div class="sv-info">` +
-      `<h3>${esc(stackLabel(st))}</h3><div class="sub">${st.id} · ${runs.length} run${runs.length === 1 ? '' : 's'}${hiddenN ? ` (${hiddenN} hidden by filters)` : ''}${save}${ST.error && st.dirty ? ` · <span style="color:#b00020">${esc(ST.error)}</span>` : ''}</div>` +
+      `<h3>${esc(stackLabel(st))}</h3><div class="sub">${st.derived ? esc(st.name || "stack folder") : st.id} · ${runs.length} run${runs.length === 1 ? '' : 's'}${hiddenN ? ` (${hiddenN} hidden by filters)` : ''}${save}${ST.error && st.dirty ? ` · <span style="color:#b00020">${esc(ST.error)}</span>` : ''}</div>` +
       (editing ? `<div class="sv-edit"><label>Name <input class="se-n" value="${esc(st.name)}"></label><label>Comments <textarea class="se-c" rows="2">${esc(st.comments || '')}</textarea></label>` +
           `<label>Analysis <textarea class="se-a" rows="3">${esc(st.analysis || '')}</textarea></label><div><button class="primary se-save">Save</button> <button class="se-cancel">Cancel</button> <span class="hint">Ctrl+Enter saves · Esc cancels</span></div></div>`
         : (!folded && st.comments ? `<div class="txt"><b>Comments:</b> ${esc(st.comments)}</div>` : '') +
@@ -2434,6 +2581,8 @@ $('#stackView').addEventListener('keydown', ev => {
   else if (ev.key === 'Escape'){ ev.stopPropagation(); S.editStack = null; renderStackView(); }
 });
 $('#stackView').addEventListener('click', ev => {
+  const simg = ev.target.closest('img');
+  if (simg && ev.shiftKey){ ev.preventDefault(); selectTabImg(simg); return; }
   if (ev.target.closest('#svAll')){ S.focusStack = null; renderStackView(); return; }
   if (ev.target.closest('#sfBack')){ closeFolder(); return; }
   const fh = ev.target.closest('.fr-head[data-folder]');
@@ -2510,7 +2659,7 @@ function renderOverview(){
   el.innerHTML = h; fillGroupImgs(el);
 }
 $('#overView').addEventListener('click', ev => {
-  const gimg = ev.target.closest('img[data-gsrc]'); if (gimg){ looseLB(gimg); return; }
+  const gimg = ev.target.closest('img[data-gsrc]'); if (gimg){ if (ev.shiftKey){ ev.preventDefault(); selectTabImg(gimg); } else looseLB(gimg); return; }
   const chip = ev.target.closest('.ov-chip');
   if (chip){ S.kw = []; setTab('runs'); toggleKw(chip.dataset.k, chip.dataset.v); return; }
   const fig = ev.target.closest('[data-fig]');

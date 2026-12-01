@@ -1,6 +1,6 @@
 # Run Navigator
 
-Browse every run of an experiment as a grid of **runs × figures**, with each run's key metadata beside it, group runs into **stacks**, and see experiment-wide **overview** figures. Run Navigator is a single HTML file: no build step, no server-side code, no dependencies.
+Browse every run of an experiment as a grid of **runs × figures**, with each run's key metadata beside it, group runs into **stacks**, browse investigations in **Explore**, and see experiment-wide **overview** figures. Run Navigator is a single HTML file: no build step, no server-side code, no dependencies.
 
 It is the viewer half of an agentic analysis workflow developed at LCLS (SLAC): an agent (for example opencode or Claude with smalldata and reducescat skills) processes every run into a standard set of figures plus a small `runNNN.json`, and Run Navigator shows them during the beamtime.
 
@@ -11,9 +11,10 @@ It is the viewer half of an agentic analysis workflow developed at LCLS (SLAC): 
 - **Runs tab:** runs × figures grid with lazy loading, adjustable size (double-click *Size* to fit), transpose, full-size view with arrow-key navigation.
 - **Search and filters:** comma-separated terms on run info, e.g. `Scan=lxt_fast, Temp<10, 100-150, /regex/`; saved selections; hide or isolate runs and figures.
 - **Stacks tab:** named groups of runs saved as `stackNN.json` (name, comments, analysis keywords, runs and their run info). One row per stack, click a title to expand it, ✎ to edit and resave. Folders of stacked figures open full screen, with any `.json` in them listed as key/value pairs.
+- **Explore tab** shows one card per investigation, newest first. Open a card to inspect its figures. Put notes in a Markdown file or use a JSON file with a `description` field.
 - **Overview tab:** experiment-wide figures, one row per subfolder.
 - **? tab:** the folder rules, what was detected in the opened folder, and any unrecognized or ignored files.
-- **Folder detection:** finds `figures/`, `stacks/` and `overview/` (any capitalization) in several layouts; opening the experiment folder ignores raw data, notebooks and other folders next to `figures/`.
+- **Folder detection:** finds `figures/`, `stacks/`, `explore/` and `overview/` (any capitalization) in several layouts; opening the experiment folder ignores raw data, notebooks and other folders next to `figures/`.
 
 ## Quick start
 
@@ -34,14 +35,20 @@ A served page opens the folder given as `?folder=…`, else a `figures/` folder 
 ├─ figures/                   runs: one folder per run, or files named run<NNN>_<FF>_<name>.png
 │  ├─ run001_01_Total_Scat_1D.png
 │  ├─ run001.json             run info: {"Scan": "lxt_fast", "Temp": "20C", "n_evt": "35k"}
-│  └─ Water_15C/              any non-run folder here = a row of stacked data
+│  └─ Water_15C/              sample folder shown as a row of stacked data
 ├─ stacks/
 │  ├─ stack01.json            {"name", "comments", "analysis", "runs": "run001, run002", …}
 │  └─ stack01/                stacked figures shown with stack01
+├─ explore/
+│  └─ delay_scan/             one investigation in the Explore tab
+│     ├─ fit.png
+│     └─ notes.md
 └─ overview/                  experiment-wide figures; each subfolder is its own row
 ```
 
-`figures/figures/`, `figures/stacks/` and `figures/overview/` (everything inside one `figures/` folder) work too. Runs are the folders or file prefixes that share the most common numbered name (`run###`).
+`figures/figures/`, `figures/stacks/`, `figures/explore/` and `figures/overview/` (everything inside one `figures/` folder) work too. Runs are the folders or file prefixes that share the most common numbered name (`run###`).
+
+The **?** tab illustrates both Explore layouts. The Stacks tab also reads run lists in JSON files from other analysis tools, including numeric run IDs such as `[24, 25]`.
 
 ## Serving on a web server
 
